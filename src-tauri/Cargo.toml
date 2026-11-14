@@ -1,6 +1,6 @@
 [package]
 name = "dermap"
-version = "0.1.0"
+version = "0.2.0"
 description = "Planificación de tatuajes sobre un modelo 3D"
 authors = ["amartfpro"]
 edition = "2024"
