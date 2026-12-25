@@ -284,6 +284,11 @@ recordarAnchos();
 document.getElementById("ficha")!.addEventListener("click", () => void abrirFicha());
 document.getElementById("presentar")!.addEventListener("click", () => visorActual()?.presentar(true));
 document.getElementById("inicio")!.addEventListener("click", () => void volverAlInicio());
+// El logo también lleva al inicio.
+const marcaInicio = document.getElementById("marca-inicio")!;
+marcaInicio.addEventListener("click", () => void volverAlInicio());
+marcaInicio.title = t("Inicio: proyectos y nuevo proyecto");
+marcaInicio.setAttribute("aria-label", t("Dermap · inicio"));
 document.getElementById("exportar-proyecto")!.addEventListener("click", () => void exportarProyecto().catch((e) => void avisar(String(e))));
 
 // Nombre del cliente en la barra superior.

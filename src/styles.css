@@ -141,6 +141,24 @@ body {
   user-select: none;
 }
 
+/* En la barra de trabajo el logo es un botón: lleva al inicio. */
+button.marca {
+  border: 0;
+  padding: 0;
+  border-radius: var(--radio-pequeno);
+  cursor: pointer;
+  transition: opacity var(--transicion);
+}
+
+button.marca:hover {
+  opacity: 0.82;
+}
+
+button.marca:focus-visible {
+  outline: 2px solid var(--primario);
+  outline-offset: 3px;
+}
+
 .barra .hueco {
   flex: 1;
 }
