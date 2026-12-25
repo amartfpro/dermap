@@ -85,6 +85,7 @@ const ICONOS = {
   textoNuevo: "TextCursorInput",
   anterior: "ChevronLeft",
   renombrar: "Pencil",
+  aviso: "TriangleAlert",
   corazon: "Heart",
   mensaje: "MessageCircle",
   desagrupar: "FolderOutput",

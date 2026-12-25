@@ -663,5 +663,10 @@
   "Ideas del proyecto": "Project ideas",
   "Anterior (←)": "Previous (←)",
   "Siguiente (→)": "Next (→)",
-  "Ver en grande": "View large"
+  "Ver en grande": "View large",
+  "Aceptar": "OK",
+  "Entendido": "Got it",
+  "Eliminar idea": "Delete idea",
+  "Eliminar grupo": "Delete group",
+  "Eliminar lienzo": "Delete canvas"
 }

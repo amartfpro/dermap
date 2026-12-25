@@ -3800,3 +3800,95 @@ body.arrastrando-fila * {
   height: 26px;
   margin: -3px 28px -3px -4px;
 }
+
+/* ── Diálogos de confirmación y aviso (propios, no los del sistema) ─────── */
+
+.fondo-dialogo {
+  z-index: 1100;
+}
+
+.modal-dialogo {
+  width: min(420px, calc(100vw - 32px));
+  padding: 20px 20px 16px;
+}
+
+.cuerpo-dialogo {
+  display: flex;
+  gap: 14px;
+  align-items: flex-start;
+}
+
+.simbolo-dialogo {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: var(--superficie-3);
+  color: var(--texto-suave);
+}
+
+.modal-dialogo.peligro .simbolo-dialogo {
+  background: color-mix(in srgb, var(--peligro) 16%, transparent);
+  color: var(--peligro);
+}
+
+.modal-dialogo.aviso .simbolo-dialogo {
+  background: var(--primario-tinte);
+  color: var(--primario);
+}
+
+.texto-dialogo {
+  flex: 1;
+  min-width: 0;
+  padding-top: 2px;
+}
+
+.texto-dialogo h2 {
+  margin: 0 0 6px;
+  font-size: 15px;
+}
+
+.texto-dialogo p {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.55;
+  color: var(--texto-suave);
+  overflow-wrap: anywhere;
+}
+
+.texto-dialogo h2 + p {
+  color: var(--texto-suave);
+}
+
+.texto-dialogo p:only-child {
+  color: var(--texto);
+  padding-top: 7px;
+}
+
+.modal-dialogo .modal-pie {
+  margin-top: 18px;
+}
+
+.boton-texto.peligroso {
+  background: var(--peligro);
+  border-color: var(--peligro);
+  color: #fff;
+  font-weight: 600;
+}
+
+.boton-texto.peligroso:hover {
+  background: color-mix(in srgb, var(--peligro) 85%, #fff);
+  border-color: color-mix(in srgb, var(--peligro) 85%, #fff);
+}
+
+.modal-dialogo .boton-texto:focus-visible {
+  outline: 2px solid var(--primario);
+  outline-offset: 2px;
+}
+
+.modal-dialogo.peligro .boton-texto:focus-visible {
+  outline-color: var(--peligro);
+}

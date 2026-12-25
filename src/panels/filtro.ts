@@ -1,3 +1,4 @@
+import { avisar } from "../dialogos";
 import { desplegable } from "../ui/desplegable";
 import { botonIcono } from "../ui/iconos";
 import { app } from "../estado";
@@ -23,7 +24,7 @@ export function abrirDialogoFiltro(): void {
   const capa = lienzo.doc.activa;
   const caja = cajaDelDibujo([capa]);
   if (!caja) {
-    window.alert(t("La capa activa está vacía."));
+    void avisar(t("La capa activa está vacía."));
     return;
   }
   const pxPorMm = lienzo.doc.pxPorMm;

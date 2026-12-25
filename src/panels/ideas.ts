@@ -1,7 +1,7 @@
 import type { IContentRenderer } from "dockview-core";
 import { plural, t } from "../i18n";
 import { app } from "../estado";
-import { confirmar } from "../dialogos";
+import { confirmar, avisar } from "../dialogos";
 import type { BloqueIdea, Idea } from "../proyectos/modelo";
 import type { ProyectoAbierto } from "../proyectos/proyecto";
 import { sistemaArchivos } from "../proyectos/sistema-archivos";
@@ -148,7 +148,7 @@ export class PanelIdeas implements IContentRenderer {
         fallidas.push(archivo.name || t("imagen pegada"));
       }
     }
-    if (fallidas.length) window.alert(t("No se pudo abrir: {archivos}. Usa imágenes PNG, JPG o WebP.", { archivos: fallidas.join(", ") }));
+    if (fallidas.length) void avisar(t("No se pudo abrir: {archivos}. Usa imágenes PNG, JPG o WebP.", { archivos: fallidas.join(", ") }));
   }
 
   private añadirTexto(): void {
@@ -160,7 +160,7 @@ export class PanelIdeas implements IContentRenderer {
   private async eliminarIdea(idea: Idea): Promise<void> {
     if (!this.proyecto) return;
     const vacia = !idea.bloques.length;
-    if (!vacia && !(await confirmar(t("¿Eliminar la idea «{titulo}» con sus textos e imágenes?", { titulo: idea.titulo || t("Sin título") })))) return;
+    if (!vacia && !(await confirmar(t("¿Eliminar la idea «{titulo}» con sus textos e imágenes?", { titulo: idea.titulo || t("Sin título") }), { titulo: t("Eliminar idea") }))) return;
     this.proyecto.eliminarIdea(idea.id);
     if (this.abierta === idea.id) this.abrir(null);
   }
@@ -168,7 +168,7 @@ export class PanelIdeas implements IContentRenderer {
   private async alLienzo(bloque: BloqueImagen): Promise<void> {
     const panel = panelLienzoActual();
     if (!panel || !app.activo || !this.proyecto) {
-      window.alert(t("Abre un lienzo para llevar la imagen a él."));
+      void avisar(t("Abre un lienzo para llevar la imagen a él."));
       return;
     }
     try {
@@ -178,7 +178,7 @@ export class PanelIdeas implements IContentRenderer {
       panel.colocarImagen(imagen, idea?.titulo || t("Idea"));
     } catch (error) {
       console.error(error);
-      window.alert(t("No se pudo leer la imagen."));
+      void avisar(t("No se pudo leer la imagen."));
     }
   }
 

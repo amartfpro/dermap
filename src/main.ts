@@ -1,3 +1,4 @@
+import { avisar } from "./dialogos";
 import { cambiarIdioma, IDIOMAS, idiomaActual, t, traducible } from "./i18n";
 import { createDockview, type DockviewApi, type DockviewTheme, type IContentRenderer } from "dockview-core";
 import "./vendor/dockview-8.6.1.css"; // hoja de estilos de dockview (MIT), copiada del paquete «dockview»
@@ -283,7 +284,7 @@ recordarAnchos();
 document.getElementById("ficha")!.addEventListener("click", () => void abrirFicha());
 document.getElementById("presentar")!.addEventListener("click", () => visorActual()?.presentar(true));
 document.getElementById("inicio")!.addEventListener("click", () => void volverAlInicio());
-document.getElementById("exportar-proyecto")!.addEventListener("click", () => void exportarProyecto().catch((e) => window.alert(String(e))));
+document.getElementById("exportar-proyecto")!.addEventListener("click", () => void exportarProyecto().catch((e) => void avisar(String(e))));
 
 // Nombre del cliente en la barra superior.
 const etiquetaCliente = document.getElementById("cliente")!;

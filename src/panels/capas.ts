@@ -5,7 +5,7 @@ import { app } from "../estado";
 import { MODOS_FUSION, nuevoId, type Capa, type GrupoCapas, type ModoFusion } from "../lienzo/capa";
 import type { Lienzo } from "../lienzo/lienzo";
 import { simetriaActual } from "../geometria/simetria";
-import { confirmar } from "../dialogos";
+import { confirmar, avisar } from "../dialogos";
 import { duplicarLienzo, eliminarNodo } from "../proyectos/gestor";
 import type { NodoLienzo } from "../proyectos/modelo";
 import type { ProyectoAbierto } from "../proyectos/proyecto";
@@ -173,16 +173,16 @@ export class PanelCapas implements IContentRenderer {
   private async eliminarGrupo(l: Lienzo, grupo: GrupoCapas): Promise<void> {
     const n = l.doc.capasDe(grupo).length;
     if (n >= l.doc.capas.length) {
-      window.alert(t("Un lienzo necesita al menos una capa: crea otra antes de eliminar este grupo."));
+      void avisar(t("Un lienzo necesita al menos una capa: crea otra antes de eliminar este grupo."));
       return;
     }
-    if (!(await confirmar(plural(n, "¿Eliminar el grupo «{nombre}» y su capa?", "¿Eliminar el grupo «{nombre}» y sus {n} capas?").replace("{nombre}", grupo.nombre)))) return;
+    if (!(await confirmar(plural(n, "¿Eliminar el grupo «{nombre}» y su capa?", "¿Eliminar el grupo «{nombre}» y sus {n} capas?").replace("{nombre}", grupo.nombre), { titulo: t("Eliminar grupo") }))) return;
     this.conPaso("Eliminar grupo", (lz) => lz.doc.eliminarGrupo(grupo), l);
   }
 
   private eliminarCapa(l: Lienzo, capa: Capa): void {
     if (l.doc.capas.length <= 1) {
-      window.alert(t("Un lienzo necesita al menos una capa."));
+      void avisar(t("Un lienzo necesita al menos una capa."));
       return;
     }
     this.conPaso("Eliminar capa", (lz) => lz.doc.eliminarCapa(capa), l);
@@ -212,7 +212,7 @@ export class PanelCapas implements IContentRenderer {
       const imagen = await createImageBitmap(archivo);
       panelLienzoActual()?.colocarImagen(imagen, archivo.name);
     } catch {
-      window.alert(t("No se pudo abrir «{archivo}». Usa una imagen PNG o JPG.", { archivo: archivo.name }));
+      void avisar(t("No se pudo abrir «{archivo}». Usa una imagen PNG o JPG.", { archivo: archivo.name }));
     }
   }
 
@@ -423,7 +423,7 @@ export class PanelCapas implements IContentRenderer {
     acciones.append(
       iconoBoton("duplicar", t("Duplicar el lienzo (para probar otra versión del diseño)"), () => void duplicarLienzo(nodo.id)),
       iconoBoton("borrar", t("Eliminar el lienzo"), async () => {
-        if (await confirmar(t("¿Eliminar el lienzo «{nombre}»? No se puede deshacer.", { nombre: nodo.nombre }))) await eliminarNodo(nodo.id);
+        if (await confirmar(t("¿Eliminar el lienzo «{nombre}»? No se puede deshacer.", { nombre: nodo.nombre }), { titulo: t("Eliminar lienzo") })) await eliminarNodo(nodo.id);
       }),
     );
     li.append(flecha, ojo, tipo, nombre, detalle, acciones);

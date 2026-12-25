@@ -1,7 +1,7 @@
 import { cambiarIdioma, IDIOMAS, idiomaActual, plural, t } from "../i18n";
 import { botonMenu } from "../ui/menu";
 import { app } from "../estado";
-import { confirmar } from "../dialogos";
+import { confirmar, avisar } from "../dialogos";
 import { ALTURA_MAXIMA, ALTURA_MINIMA } from "../modelos/formas";
 import {
   abrirProyecto,
@@ -87,7 +87,7 @@ async function importar_(): Promise<void> {
   try {
     if (await importarProyecto()) ocultarInicio();
   } catch (error) {
-    window.alert(t("No se pudo importar: {error}", { error: error instanceof Error ? error.message : String(error) }));
+    void avisar(t("No se pudo importar: {error}", { error: error instanceof Error ? error.message : String(error) }));
   }
 }
 
@@ -190,7 +190,7 @@ function tarjeta(p: ResumenProyecto, alCambiar: () => void): HTMLElement {
   exportar.append(icono("exportar", 15));
   exportar.addEventListener("click", async (e) => {
     e.stopPropagation();
-    await exportarProyectoDe(p.carpeta).catch((error) => window.alert(String(error)));
+    await exportarProyectoDe(p.carpeta).catch((error) => void avisar(String(error)));
   });
   const borrar = document.createElement("button");
   borrar.type = "button";
