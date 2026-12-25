@@ -1,3 +1,13 @@
+/* Fuente de los títulos: Manufacturing Consent (Google Fonts, licencia SIL OFL 1.1, ver
+   marca/fuentes/OFL.txt). Va dentro de la app para que funcione sin internet. */
+@font-face {
+  font-family: "Manufacturing Consent";
+  src: url("./marca/fuentes/ManufacturingConsent-Regular.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: block;
+}
+
 /*
  * Dermap · sistema de diseño
  * Modo oscuro siempre. Color primario #ff4600; los neutros llevan un punto cálido del mismo
@@ -6,6 +16,7 @@
 :root {
   /* Primario (naranja-rojo) */
   --primario: #ff4600;
+  --fuente-titulos: "Manufacturing Consent", "Old English Text MT", Georgia, serif;
   --primario-claro: #ff6b33;
   --primario-oscuro: #d93b00;
   --primario-suave: #ff9a73;
@@ -114,22 +125,20 @@ body {
   flex: none;
 }
 
+/* El logo con letras (golondrina + «Dermap»): el texto del elemento queda para los lectores de
+   pantalla y no se ve. Proporción del SVG: 4,13 : 1. */
 .marca {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font-weight: 700;
-  font-size: 14px;
-  letter-spacing: 0.01em;
-  color: var(--texto);
-}
-
-.marca::before {
-  content: "";
-  /* La golondrina es más ancha que alta. */
-  width: 24px;
-  height: 20px;
-  background: url("./marca/logo.svg") center / contain no-repeat;
+  --alto-marca: 22px;
+  display: block;
+  flex: none;
+  height: var(--alto-marca);
+  width: calc(var(--alto-marca) * 4.13);
+  background: url("./marca/logo-texto.svg") left center / contain no-repeat;
+  color: transparent;
+  overflow: hidden;
+  white-space: nowrap;
+  font-size: 0;
+  user-select: none;
 }
 
 .barra .hueco {
@@ -809,8 +818,10 @@ input[type="radio"] {
 
 .modal h2 {
   margin: 0 0 14px;
-  font-size: 16px;
-  font-weight: 650;
+  font-family: var(--fuente-titulos);
+  font-size: 23px;
+  font-weight: 400;
+  line-height: 1.15;
 }
 
 .modal-columnas {
@@ -1719,13 +1730,8 @@ body.en-inicio > #espacio {
 }
 
 .inicio-marca {
-  font-size: 22px;
-  margin-bottom: 4px;
-}
-
-.inicio-marca::before {
-  width: 34px;
-  height: 28px;
+  --alto-marca: 42px;
+  margin-bottom: 10px;
 }
 
 .inicio-lema {
@@ -1789,9 +1795,10 @@ body.en-inicio > #espacio {
 
 .inicio-principal h1 {
   margin: 0;
-  font-size: 24px;
-  font-weight: 700;
-  letter-spacing: -0.01em;
+  font-family: var(--fuente-titulos);
+  font-size: 32px;
+  font-weight: 400;
+  line-height: 1.1;
 }
 
 .inicio-cabecera {
@@ -3985,7 +3992,7 @@ body.arrastrando-fila * {
 
 .texto-dialogo h2 {
   margin: 0 0 6px;
-  font-size: 15px;
+  font-size: 21px;
 }
 
 .texto-dialogo p {
