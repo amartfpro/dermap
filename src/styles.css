@@ -134,6 +134,8 @@ body {
 
 /* En la barra de trabajo el logo es un botón: lleva al inicio. */
 button.marca {
+  font-family: inherit;
+  background: none;
   border: 0;
   padding: 0;
   border-radius: var(--radio-pequeno);
