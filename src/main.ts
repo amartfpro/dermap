@@ -131,6 +131,56 @@ function marcarIdeas(): void {
   document.getElementById("ideas")?.classList.toggle("activo", !!dock.getPanel("ideas"));
 }
 
+/**
+ * Al mostrar u ocultar Ideas, el ancho que deja (o que toma) se reparte a partes iguales entre
+ * Modelo y Lienzo, que son las que más sitio necesitan; Capas conserva el suyo. Por eso se
+ * recuerdan los anchos de la última distribución con y sin Ideas.
+ */
+type Anchos = { visor3d: number; lienzo: number; capas: number };
+const anchosCon: { ideas: Anchos | null; sinIdeas: Anchos | null } = { ideas: null, sinIdeas: null };
+let restableciendo = false;
+
+function anchosActuales(): Anchos | null {
+  const ancho = (id: string) => dock.getPanel(id)?.group.width;
+  const visor3d = ancho("visor3d"), lienzo = ancho("lienzo"), capas = ancho("capas");
+  // Solo con las tres columnas, cada una en su grupo (si se ha reorganizado, no se toca).
+  if (!visor3d || !lienzo || !capas) return null;
+  const grupos = new Set(["visor3d", "lienzo", "capas"].map((id) => dock.getPanel(id)!.group));
+  return grupos.size === 3 ? { visor3d, lienzo, capas } : null;
+}
+
+/** setSize cuenta el hueco entre columnas: se corrige con lo que mide de verdad después. */
+function ajustarAncho(id: string, ancho: number): void {
+  const grupo = dock.getPanel(id)?.group;
+  if (!grupo) return;
+  grupo.api.setSize({ width: ancho });
+  const desvio = ancho - grupo.width;
+  if (Math.abs(desvio) > 0.5) grupo.api.setSize({ width: ancho + desvio });
+}
+
+function recordarAnchos(): void {
+  const anchos = anchosActuales();
+  if (anchos) anchosCon[dock.getPanel("ideas") ? "ideas" : "sinIdeas"] = anchos;
+}
+
+function repartirAnchos(antes: Anchos | null): void {
+  if (!antes || restableciendo) return;
+  requestAnimationFrame(() => {
+    const ahora = anchosActuales();
+    if (!ahora) return;
+    const diferencia = ahora.visor3d + ahora.lienzo + ahora.capas - (antes.visor3d + antes.lienzo + antes.capas);
+    // De izquierda a derecha: cada cambio solo mueve la línea con la columna siguiente, así que
+    // Lienzo se queda con el resto (su parte de la diferencia).
+    const ideas = dock.getPanel("ideas");
+    const anchoIdeas = ideas ? Math.max(ANCHO_MINIMO.ideas, Math.round(ideas.group.width)) : 0;
+    const visor = Math.max(ANCHO_MINIMO.visor3d, Math.round(antes.visor3d + diferencia / 2));
+    if (ideas) ajustarAncho("ideas", anchoIdeas);
+    ajustarAncho("visor3d", visor);
+    ajustarAncho("capas", antes.capas);
+    recordarAnchos();
+  });
+}
+
 // Restaura la distribución guardada; si no hay o está dañada, usa la inicial.
 function restaurar(): void {
   try {
@@ -145,7 +195,9 @@ function restaurar(): void {
   layoutInicial(dock);
 }
 
+restableciendo = true;
 restaurar();
+restableciendo = false;
 // Los títulos guardados en la distribución pueden estar en otro idioma.
 for (const panel of dock.panels) if (TITULOS[panel.id]) panel.api.setTitle(t(TITULOS[panel.id]));
 
@@ -166,7 +218,7 @@ aplicarMinimos();
 // Barra superior: solo iconos con tooltip (como Illustrator).
 const iconosBarra: [string, NombreIcono, string][] = [
   ["inicio", "inicio", traducible("Inicio: proyectos y nuevo proyecto")],
-  ["ideas", "idea", traducible("Mostrar u ocultar las ideas del proyecto")],
+  ["ideas", "idea", traducible("Ideas del proyecto")],
   ["ficha", "ficha", traducible("Ficha del cliente: datos, cita y notas")],
   ["exportar-proyecto", "descargar", traducible("Exportar el proyecto a un archivo .dermap (copia de seguridad o para otro ordenador)")],
   ["ayuda", "ayuda", traducible("Flujo de trabajo y atajos de teclado (F1)")],
@@ -202,6 +254,7 @@ instalarTooltips();
 document.getElementById("firma")!.replaceWith(firma());
 
 dock.onDidLayoutChange(() => {
+  recordarAnchos();
   try {
     localStorage.setItem(CLAVE_LAYOUT, JSON.stringify(dock.toJSON()));
   } catch {
@@ -210,14 +263,23 @@ dock.onDidLayoutChange(() => {
 });
 
 document.getElementById("restablecer")!.addEventListener("click", () => {
+  restableciendo = true;
   layoutInicial(dock);
+  restableciendo = false;
   aplicarMinimos();
 });
 document.getElementById("ayuda")!.addEventListener("click", abrirAyuda);
 document.getElementById("ideas")!.addEventListener("click", alternarIdeas);
-dock.onDidAddPanel(marcarIdeas);
-dock.onDidRemovePanel(marcarIdeas);
+dock.onDidAddPanel((panel) => {
+  marcarIdeas();
+  if (panel.id === "ideas") repartirAnchos(anchosCon.sinIdeas);
+});
+dock.onDidRemovePanel((panel) => {
+  marcarIdeas();
+  if (panel.id === "ideas") repartirAnchos(anchosCon.ideas);
+});
 marcarIdeas();
+recordarAnchos();
 document.getElementById("ficha")!.addEventListener("click", () => void abrirFicha());
 document.getElementById("presentar")!.addEventListener("click", () => visorActual()?.presentar(true));
 document.getElementById("inicio")!.addEventListener("click", () => void volverAlInicio());

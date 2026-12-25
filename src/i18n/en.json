@@ -610,7 +610,6 @@
   "Escríbeme con una idea, un fallo o lo que quieras contarme": "Write to me with an idea, a bug or anything you'd like to tell me",
   "Pronto": "Soon",
   "Ideas": "Ideas",
-  "Mostrar u ocultar las ideas del proyecto": "Show or hide the project's ideas",
   "Idea {n}": "Idea {n}",
   "imagen pegada": "pasted image",
   "No se pudo abrir: {archivos}. Usa imágenes PNG, JPG o WebP.": "Couldn't open: {archivos}. Use PNG, JPG or WebP images.",
@@ -662,5 +661,6 @@
   "F2": "F2",
   "Renombrar la idea seleccionada en la lista": "Rename the selected idea in the list",
   "Doble clic · ← →": "Double-click · ← →",
-  "Ver una imagen en grande · pasar a la anterior o la siguiente": "View an image large · go to the previous or next one"
+  "Ver una imagen en grande · pasar a la anterior o la siguiente": "View an image large · go to the previous or next one",
+  "Ideas del proyecto": "Project ideas"
 }
