@@ -83,6 +83,8 @@ const ICONOS = {
   alLienzo: "ImageUp",
   ampliar: "Expand",
   textoNuevo: "TextCursorInput",
+  anterior: "ChevronLeft",
+  renombrar: "Pencil",
   corazon: "Heart",
   mensaje: "MessageCircle",
   desagrupar: "FolderOutput",

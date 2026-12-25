@@ -4,19 +4,19 @@ import { app } from "../estado";
 import { confirmar } from "../dialogos";
 import type { BloqueIdea, Idea } from "../proyectos/modelo";
 import type { ProyectoAbierto } from "../proyectos/proyecto";
-import { enTauri, sistemaArchivos } from "../proyectos/sistema-archivos";
+import { sistemaArchivos } from "../proyectos/sistema-archivos";
 import { botonIcono, icono } from "../ui/iconos";
+import { soloImagenes, tipoImagen, TIPOS_IMAGEN, zonaSoltar } from "../ui/zona-soltar";
 import { panelLienzoActual } from "./lienzo";
 
 type BloqueImagen = Extract<BloqueIdea, { tipo: "imagen" }>;
 
-const TIPOS_IMAGEN = "image/png,image/jpeg,image/webp,image/gif";
-
 /**
  * Panel Ideas: lo que el cliente quiere y las referencias para el diseño. Un proyecto tiene
  * varias ideas; cada una es un título y bloques de texto o imagen, en orden. La lista muestra
- * todas; al pulsar una se abre para editarla. Las imágenes se añaden con el botón, pegándolas
- * (Ctrl+V) o soltándolas encima, y se pueden llevar al lienzo como capa nueva.
+ * todas; al pulsar una se abre para editarla. «Nueva idea» pide el título y deja soltar las
+ * primeras imágenes. Dentro de una idea, las imágenes se añaden con el botón, pegándolas
+ * (Ctrl+V) o soltándolas en su zona, y se pueden llevar al lienzo como capa nueva.
  */
 export class PanelIdeas implements IContentRenderer {
   readonly element: HTMLElement;
@@ -29,6 +29,8 @@ export class PanelIdeas implements IContentRenderer {
   /** URLs de las imágenes ya leídas del disco (ruta → URL), para no leerlas en cada repintado. */
   private urls = new Map<string, Promise<string | null>>();
   private ignorarClic = false;
+  /** Idea recién creada: se resalta un momento en la lista. */
+  private recienCreada: string | null = null;
 
   private alCambiarProyecto = () => {
     this.proyecto?.removeEventListener("ideas", this.alCambiarIdeas);
@@ -65,23 +67,6 @@ export class PanelIdeas implements IContentRenderer {
     });
 
     this.element.append(this.cuerpo, this.pie, this.archivo);
-    this.element.addEventListener("dragover", (e) => {
-      if (!this.proyecto || !e.dataTransfer?.types.includes("Files")) return;
-      e.preventDefault();
-      this.element.classList.add("soltando");
-    });
-    this.element.addEventListener("dragleave", (e) => {
-      if (!this.element.contains(e.relatedTarget as Node)) this.element.classList.remove("soltando");
-    });
-    this.element.addEventListener("drop", (e) => {
-      this.element.classList.remove("soltando");
-      const archivos = Array.from(e.dataTransfer?.files ?? []).filter((f) => f.type.startsWith("image/"));
-      if (!archivos.length) return;
-      e.preventDefault();
-      void this.añadirImagenes(archivos);
-    });
-
-    if (enTauri()) void this.escucharSoltarEnEscritorio();
 
     app.addEventListener("proyecto", this.alCambiarProyecto);
     window.addEventListener("paste", this.alPegar);
@@ -96,50 +81,7 @@ export class PanelIdeas implements IContentRenderer {
     window.removeEventListener("paste", this.alPegar);
     window.removeEventListener("keydown", this.alTecla);
     this.proyecto?.removeEventListener("ideas", this.alCambiarIdeas);
-    this.dejarDeEscuchar?.();
     this.soltarUrls();
-  }
-
-  private dejarDeEscuchar: (() => void) | null = null;
-
-  /**
-   * En la aplicación de escritorio, Tauri recibe los archivos que se sueltan en la ventana (el
-   * arrastre HTML no llega): se toman los que caen sobre este panel y se leen por su ruta.
-   */
-  private async escucharSoltarEnEscritorio(): Promise<void> {
-    const { getCurrentWebview } = await import("@tauri-apps/api/webview");
-    const encima = (x: number, y: number) => {
-      const r = this.element.getBoundingClientRect();
-      const px = x / window.devicePixelRatio, py = y / window.devicePixelRatio;
-      return r.width > 0 && px >= r.left && px <= r.right && py >= r.top && py <= r.bottom;
-    };
-    this.dejarDeEscuchar = await getCurrentWebview().onDragDropEvent((e) => {
-      const d = e.payload;
-      if (d.type === "leave") {
-        this.element.classList.remove("soltando");
-        return;
-      }
-      const dentro = !!this.proyecto && encima(d.position.x, d.position.y);
-      this.element.classList.toggle("soltando", dentro && d.type !== "drop");
-      if (d.type !== "drop" || !dentro) return;
-      void this.soltarRutas(d.paths);
-    });
-  }
-
-  private async soltarRutas(rutas: string[]): Promise<void> {
-    const { readFile } = await import("@tauri-apps/plugin-fs");
-    const archivos: File[] = [];
-    for (const ruta of rutas) {
-      const nombre = ruta.split(/[\\/]/).pop() ?? ruta;
-      const tipo = tipoDe(nombre);
-      if (!tipo.startsWith("image/")) continue;
-      try {
-        archivos.push(new File([(await readFile(ruta)) as BlobPart], nombre, { type: tipo }));
-      } catch (error) {
-        console.error("No se pudo leer el archivo soltado", ruta, error);
-      }
-    }
-    await this.añadirImagenes(archivos);
   }
 
   /** Activo si el ratón está encima o el foco dentro: el pegado y las teclas son de este panel. */
@@ -147,13 +89,14 @@ export class PanelIdeas implements IContentRenderer {
     return this.element.matches(":hover") || this.element.contains(document.activeElement);
   }
 
-  /** Ctrl+V con una imagen: a la idea abierta o, en la lista, a una idea nueva. */
+  /** Ctrl+V con una imagen: a la idea abierta o, en la lista, a una idea nueva (con su diálogo). */
   private alPegar = (e: ClipboardEvent) => {
-    if (!this.proyecto || !this.activo) return;
-    const imagenes = Array.from(e.clipboardData?.files ?? []).filter((f) => f.type.startsWith("image/"));
+    if (!this.proyecto || !this.activo || document.querySelector(".fondo-modal")) return;
+    const imagenes = soloImagenes(Array.from(e.clipboardData?.files ?? []));
     if (!imagenes.length) return; // texto: lo pega el campo con el foco, como siempre
     e.preventDefault();
-    void this.añadirImagenes(imagenes);
+    if (this.abierta) void this.añadirImagenes(imagenes);
+    else void this.nuevaIdea(imagenes);
   };
 
   /** Esc vuelve a la lista (si no se está escribiendo). */
@@ -169,34 +112,37 @@ export class PanelIdeas implements IContentRenderer {
 
   // ── Acciones ──────────────────────────────────────────────────────────────────
 
-  private nuevaIdea(): Idea | null {
-    if (!this.proyecto) return null;
-    const n = this.proyecto.ideas.length + 1;
-    const idea = this.proyecto.nuevaIdea(t("Idea {n}", { n }));
-    this.abrir(idea.id, true);
-    return idea;
+  /**
+   * «Nueva idea»: un diálogo pide el título y deja añadir las primeras imágenes. Al crearla
+   * aparece en la lista (resaltada un momento), con o sin imágenes.
+   */
+  private async nuevaIdea(iniciales: File[] = []): Promise<void> {
+    const p = this.proyecto;
+    if (!p) return;
+    const sugerido = t("Idea {n}", { n: p.ideas.length + 1 });
+    const datos = await pedirNuevaIdea(sugerido, iniciales);
+    if (!datos || this.proyecto !== p) return;
+    const idea = p.nuevaIdea(datos.titulo || sugerido);
+    this.recienCreada = idea.id;
+    this.abierta = null;
+    this.pintar();
+    this.cuerpo.scrollTop = 0;
+    await this.añadirImagenes(datos.archivos, idea.id);
   }
 
-  private abrir(id: string | null, editarTitulo = false): void {
+  private abrir(id: string | null): void {
     this.abierta = id;
     this.pintar();
     this.cuerpo.scrollTop = 0;
-    if (editarTitulo) {
-      const campo = this.cuerpo.querySelector<HTMLInputElement>(".titulo-idea");
-      campo?.focus();
-      campo?.select();
-    }
   }
 
-  private async añadirImagenes(archivos: File[]): Promise<void> {
+  private async añadirImagenes(archivos: File[], destino = this.abierta): Promise<void> {
     const p = this.proyecto;
-    if (!p || !archivos.length) return;
-    const idea = (this.abierta && p.idea(this.abierta)) || this.nuevaIdea();
-    if (!idea) return;
+    if (!p || !archivos.length || !destino || !p.idea(destino)) return;
     const fallidas: string[] = [];
     for (const archivo of archivos) {
       try {
-        await p.añadirImagen(idea.id, archivo);
+        await p.añadirImagen(destino, archivo);
       } catch (error) {
         console.error("No se pudo añadir la imagen", error);
         fallidas.push(archivo.name || t("imagen pegada"));
@@ -244,7 +190,7 @@ export class PanelIdeas implements IContentRenderer {
     if (!url) {
       url = sistemaArchivos()
         .then((fs) => fs.leerBinario(ruta))
-        .then((bytes) => URL.createObjectURL(new Blob([bytes as BlobPart], { type: tipoDe(bloque.archivo) })))
+        .then((bytes) => URL.createObjectURL(new Blob([bytes as BlobPart], { type: tipoImagen(bloque.archivo) })))
         .catch(() => null);
       this.urls.set(ruta, url);
     }
@@ -277,27 +223,58 @@ export class PanelIdeas implements IContentRenderer {
     return marco;
   }
 
+  /**
+   * Imagen a pantalla completa, con flechas a los lados para pasar por las demás imágenes de
+   * la idea (también con ← y →). Esc, la X o un clic fuera de la imagen la cierran.
+   */
   private ampliar(bloque: BloqueImagen): void {
+    const idea = this.abierta ? this.proyecto?.idea(this.abierta) : undefined;
+    const imagenes = idea?.bloques.filter((b): b is BloqueImagen => b.tipo === "imagen") ?? [bloque];
+    let i = Math.max(0, imagenes.findIndex((b) => b.id === bloque.id));
+
     const fondo = document.createElement("div");
     fondo.className = "fondo-modal visor-idea";
+    const img = document.createElement("img");
+    img.alt = "";
+    img.draggable = false;
+    const anterior = botonIcono("anterior", t("Imagen anterior (←)"), () => mostrar(i - 1), { clase: "flecha-visor izquierda" });
+    const siguiente = botonIcono("desplegar", t("Imagen siguiente (→)"), () => mostrar(i + 1), { clase: "flecha-visor derecha" });
+    const contador = document.createElement("div");
+    contador.className = "contador-visor";
+    const cerrarBoton = botonIcono("cerrar", t("Cerrar (Esc)"), () => cerrar(), { clase: "cerrar-visor" });
+    const varias = imagenes.length > 1;
+    fondo.append(img, cerrarBoton);
+    if (varias) fondo.append(anterior, siguiente, contador);
+
+    let turno = 0;
+    const mostrar = (n: number) => {
+      if (n < 0 || n >= imagenes.length) return;
+      i = n;
+      const pedido = ++turno;
+      anterior.disabled = i === 0;
+      siguiente.disabled = i === imagenes.length - 1;
+      contador.textContent = `${i + 1} / ${imagenes.length}`;
+      void this.url(imagenes[i]).then((url) => {
+        if (pedido === turno && url) img.src = url;
+      });
+    };
     const cerrar = () => {
       fondo.remove();
       window.removeEventListener("keydown", tecla, true);
     };
     const tecla = (e: KeyboardEvent) => {
-      if (e.key !== "Escape") return;
+      if (e.key === "Escape") cerrar();
+      else if (e.key === "ArrowLeft") mostrar(i - 1);
+      else if (e.key === "ArrowRight") mostrar(i + 1);
+      else return;
+      e.preventDefault();
       e.stopPropagation();
-      cerrar();
     };
-    fondo.addEventListener("click", cerrar);
-    window.addEventListener("keydown", tecla, true);
-    void this.url(bloque).then((url) => {
-      if (!url) return;
-      const img = document.createElement("img");
-      img.src = url;
-      img.alt = "";
-      fondo.append(img);
+    fondo.addEventListener("click", (e) => {
+      if (e.target === fondo) cerrar();
     });
+    window.addEventListener("keydown", tecla, true);
+    mostrar(i);
     document.body.append(fondo);
   }
 
@@ -333,14 +310,18 @@ export class PanelIdeas implements IContentRenderer {
     if (!ideas.length) {
       const estado = vacio(t("Guarda aquí lo que quiere el cliente: referencias, bocetos y notas. Cada idea es un título con imágenes y textos."));
       estado.prepend(icono("idea", 28));
-      const boton = botonIcono("mas", t("Nueva idea"), () => this.nuevaIdea(), { texto: t("Nueva idea"), clase: "primario" });
-      estado.append(boton, Object.assign(document.createElement("small"), { textContent: t("También puedes pegar o soltar una imagen aquí.") }));
+      const boton = botonIcono("mas", t("Nueva idea"), () => void this.nuevaIdea(), { texto: t("Nueva idea"), clase: "primario" });
+      estado.append(boton);
       this.cuerpo.replaceChildren(estado);
     } else {
       const lista = document.createElement("ul");
       lista.className = "lista-ideas";
       for (const idea of ideas) lista.append(this.tarjeta(idea));
       this.cuerpo.replaceChildren(lista);
+      if (this.recienCreada) {
+        lista.querySelector(`[data-idea="${this.recienCreada}"]`)?.classList.add("recien-creada");
+        this.recienCreada = null;
+      }
       ordenarArrastrando(lista, "li[data-idea]", (id, antesDe) => {
         // El clic que sigue al arrastre no abre la idea.
         this.ignorarClic = true;
@@ -348,11 +329,7 @@ export class PanelIdeas implements IContentRenderer {
         p.moverIdea(id, antesDe);
       });
     }
-    this.pie.replaceChildren(
-      botonIcono("mas", t("Nueva idea"), () => this.nuevaIdea(), { texto: t("Nueva idea") }),
-      Object.assign(document.createElement("span"), { className: "hueco" }),
-      botonIcono("imagen", t("Nueva idea con imágenes (también puedes pegarlas con Ctrl+V)"), () => this.archivo.click()),
-    );
+    this.pie.replaceChildren(botonIcono("mas", t("Nueva idea"), () => void this.nuevaIdea(), { texto: t("Nueva idea") }));
   }
 
   private tarjeta(idea: Idea): HTMLLIElement {
@@ -383,7 +360,10 @@ export class PanelIdeas implements IContentRenderer {
 
     const acciones = document.createElement("div");
     acciones.className = "acciones-fila";
-    acciones.append(botonIcono("borrar", t("Eliminar la idea"), () => void this.eliminarIdea(idea)));
+    acciones.append(
+      botonIcono("renombrar", t("Renombrar (F2)"), () => this.renombrarEnTarjeta(li, idea)),
+      botonIcono("borrar", t("Eliminar la idea"), () => void this.eliminarIdea(idea)),
+    );
     li.append(...contenido, acciones);
     li.addEventListener("click", (e) => {
       if (this.ignorarClic) {
@@ -394,10 +374,43 @@ export class PanelIdeas implements IContentRenderer {
       this.abrir(idea.id);
     });
     li.addEventListener("keydown", (e) => {
+      if (e.target !== li) return;
       if (e.key === "Enter") this.abrir(idea.id);
+      else if (e.key === "F2") this.renombrarEnTarjeta(li, idea);
       else if (e.key === "Delete") void this.eliminarIdea(idea);
     });
     return li;
+  }
+
+  /** Cambia el título en la propia tarjeta: Intro o salir guarda, Esc deja el que había. */
+  private renombrarEnTarjeta(li: HTMLElement, idea: Idea): void {
+    const titulo = li.querySelector<HTMLElement>(".titulo-tarjeta");
+    if (!titulo || !this.proyecto) return;
+    const p = this.proyecto;
+    const campo = document.createElement("input");
+    campo.type = "text";
+    campo.className = "renombrar-tarjeta";
+    campo.value = idea.titulo;
+    campo.maxLength = 120;
+    let hecho = false;
+    const terminar = (guardar: boolean) => {
+      if (hecho) return;
+      hecho = true;
+      const nuevo = campo.value.trim();
+      if (guardar && nuevo && nuevo !== idea.titulo) p.renombrarIdea(idea.id, nuevo);
+      this.pintar();
+    };
+    campo.addEventListener("keydown", (e) => {
+      e.stopPropagation();
+      if (e.key === "Enter") terminar(true);
+      else if (e.key === "Escape") terminar(false);
+    });
+    campo.addEventListener("blur", () => terminar(true));
+    campo.addEventListener("click", (e) => e.stopPropagation());
+    campo.addEventListener("pointerdown", (e) => e.stopPropagation());
+    titulo.replaceWith(campo);
+    campo.focus();
+    campo.select();
   }
 
   private pintarIdea(p: ProyectoAbierto, idea: Idea): void {
@@ -422,17 +435,19 @@ export class PanelIdeas implements IContentRenderer {
     const bloques = document.createElement("div");
     bloques.className = "bloques-idea";
     for (const bloque of idea.bloques) bloques.append(this.bloque(p, idea, bloque));
-    if (!idea.bloques.length) {
-      const estado = vacio(t("Añade imágenes de referencia y textos con lo que quiere el cliente: estilo, tamaño, zona, colores…"));
-      estado.append(Object.assign(document.createElement("small"), { textContent: t("Pega una imagen con Ctrl+V o suéltala aquí.") }));
-      bloques.append(estado);
-    }
+    if (!idea.bloques.length)
+      bloques.append(vacio(t("Añade imágenes de referencia y textos con lo que quiere el cliente: estilo, tamaño, zona, colores…")));
     ordenarArrastrando(bloques, "[data-bloque]", (id, antesDe) => p.moverBloque(idea.id, id, antesDe), ".asa-bloque");
-    this.cuerpo.replaceChildren(cabecera, bloques);
+    const zona = zonaSoltar((archivos) => void this.añadirImagenes(archivos, idea.id), {
+      texto: t("Suelta aquí más imágenes, haz clic o pégalas con Ctrl+V"),
+      compacta: idea.bloques.length > 0,
+    });
+    zona.classList.add("zona-idea");
+    this.cuerpo.replaceChildren(cabecera, bloques, zona);
 
     this.pie.replaceChildren(
       botonIcono("textoNuevo", t("Añadir un texto"), () => this.añadirTexto(), { texto: t("Texto") }),
-      botonIcono("imagen", t("Añadir imágenes (también puedes pegarlas con Ctrl+V o soltarlas aquí)"), () => this.archivo.click(), { texto: t("Imagen") }),
+      botonIcono("imagen", t("Añadir imágenes (también puedes pegarlas con Ctrl+V)"), () => this.archivo.click(), { texto: t("Imagen") }),
     );
   }
 
@@ -469,6 +484,8 @@ export class PanelIdeas implements IContentRenderer {
     } else {
       const imagen = this.imagen(bloque, "imagen-idea");
       imagen.addEventListener("dblclick", () => this.ampliar(bloque));
+      // El asa va dentro de la imagen, arriba a la izquierda, como los botones a la derecha.
+      asa.classList.add("dentro");
       fila.append(imagen);
       acciones.append(
         botonIcono("alLienzo", t("Llevar al lienzo como capa nueva"), () => void this.alLienzo(bloque)),
@@ -486,11 +503,6 @@ function vacio(texto: string): HTMLElement {
   div.className = "vacio-ideas";
   div.append(Object.assign(document.createElement("p"), { textContent: texto }));
   return div;
-}
-
-function tipoDe(archivo: string): string {
-  const ext = archivo.slice(archivo.lastIndexOf(".") + 1).toLowerCase();
-  return { png: "image/png", jpg: "image/jpeg", jpeg: "image/jpeg", webp: "image/webp", gif: "image/gif" }[ext] ?? "application/octet-stream";
 }
 
 /**
@@ -559,5 +571,114 @@ function ordenarArrastrando(contenedor: HTMLElement, selector: string, alSoltar:
     window.addEventListener("pointermove", mover);
     window.addEventListener("pointerup", soltar);
     window.addEventListener("pointercancel", soltar);
+  });
+}
+
+/**
+ * Diálogo de «Nueva idea»: el título y una zona para soltar (o elegir, o pegar) las primeras
+ * imágenes, que se ven en miniatura y se pueden quitar antes de crearla. Devuelve null si se
+ * cancela.
+ */
+function pedirNuevaIdea(sugerido: string, iniciales: File[]): Promise<{ titulo: string; archivos: File[] } | null> {
+  return new Promise((resolver) => {
+    const archivos: { archivo: File; url: string }[] = [];
+    const fondo = document.createElement("div");
+    fondo.className = "fondo-modal";
+    const caja = document.createElement("form");
+    caja.className = "modal modal-idea";
+    const titulo = document.createElement("h2");
+    titulo.textContent = t("Nueva idea");
+
+    const campo = document.createElement("label");
+    campo.className = "campo-ficha";
+    const etiqueta = document.createElement("span");
+    etiqueta.textContent = t("Título");
+    const entrada = document.createElement("input");
+    entrada.type = "text";
+    entrada.placeholder = sugerido;
+    entrada.maxLength = 120;
+    campo.append(etiqueta, entrada);
+
+    const imagenes = document.createElement("div");
+    imagenes.className = "campo-ficha";
+    const etiquetaImagenes = document.createElement("span");
+    etiquetaImagenes.textContent = t("Imágenes (opcional)");
+    const previas = document.createElement("div");
+    previas.className = "previas-idea";
+    const zona = zonaSoltar((nuevos) => añadir(nuevos));
+    imagenes.append(etiquetaImagenes, zona, previas);
+
+    const pie = document.createElement("div");
+    pie.className = "modal-pie";
+    const estado = document.createElement("span");
+    estado.className = "estado-modal";
+    const cancelar = document.createElement("button");
+    cancelar.type = "button";
+    cancelar.className = "boton-texto";
+    cancelar.textContent = t("Cancelar");
+    const crear = document.createElement("button");
+    crear.type = "submit";
+    crear.className = "boton-texto primario";
+    crear.textContent = t("Crear idea");
+    pie.append(estado, cancelar, crear);
+
+    caja.append(titulo, campo, imagenes, pie);
+    fondo.append(caja);
+
+    const pintarPrevias = () => {
+      previas.replaceChildren(
+        ...archivos.map((a, i) => {
+          const marco = document.createElement("div");
+          marco.className = "previa-idea";
+          const img = document.createElement("img");
+          img.src = a.url;
+          img.alt = "";
+          const quitar = botonIcono("cerrar", t("Quitar"), () => {
+            URL.revokeObjectURL(a.url);
+            archivos.splice(i, 1);
+            pintarPrevias();
+          });
+          marco.append(img, quitar);
+          return marco;
+        }),
+      );
+      previas.hidden = !archivos.length;
+      estado.textContent = archivos.length ? plural(archivos.length, "{n} imagen", "{n} imágenes") : t("Sin imágenes: podrás añadirlas después.");
+    };
+    const añadir = (nuevos: File[]) => {
+      for (const archivo of soloImagenes(nuevos)) archivos.push({ archivo, url: URL.createObjectURL(archivo) });
+      pintarPrevias();
+    };
+    const terminar = (resultado: { titulo: string; archivos: File[] } | null) => {
+      window.removeEventListener("keydown", tecla, true);
+      window.removeEventListener("paste", pegar, true);
+      for (const a of archivos) URL.revokeObjectURL(a.url);
+      fondo.remove();
+      resolver(resultado);
+    };
+    const tecla = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      e.preventDefault();
+      e.stopPropagation();
+      terminar(null);
+    };
+    const pegar = (e: ClipboardEvent) => {
+      const imagenes = soloImagenes(Array.from(e.clipboardData?.files ?? []));
+      if (!imagenes.length) return;
+      e.preventDefault();
+      e.stopPropagation();
+      añadir(imagenes);
+    };
+    cancelar.addEventListener("click", () => terminar(null));
+    caja.addEventListener("submit", (e) => {
+      e.preventDefault();
+      terminar({ titulo: entrada.value.trim(), archivos: archivos.map((a) => a.archivo) });
+    });
+    window.addEventListener("keydown", tecla, true);
+    window.addEventListener("paste", pegar, true);
+
+    document.body.append(fondo);
+    añadir(iniciales);
+    entrada.focus();
   });
 }

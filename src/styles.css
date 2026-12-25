@@ -3196,16 +3196,6 @@ body.arrastrando-fila * {
   flex-direction: column;
 }
 
-.panel-ideas.soltando::after {
-  content: "";
-  position: absolute;
-  inset: 6px;
-  border: 1.5px dashed var(--primario);
-  border-radius: var(--radio-panel);
-  background: var(--primario-tinte);
-  pointer-events: none;
-}
-
 .cuerpo-ideas {
   flex: 1;
   min-height: 0;
@@ -3538,10 +3528,39 @@ body.arrastrando-fila * {
   border-radius: var(--radio);
 }
 
-/* Imagen a pantalla completa. */
+/* En las imágenes, el asa va dentro, arriba a la izquierda, con el mismo cristal que los botones. */
+.asa-bloque.dentro {
+  left: 5px;
+  top: 5px;
+  z-index: 1;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--radio);
+  border: 1px solid var(--borde-suave);
+  background: color-mix(in srgb, var(--superficie) 88%, transparent);
+  backdrop-filter: blur(4px);
+  color: var(--texto-suave);
+}
+
+.bloque-idea:hover .asa-bloque.dentro {
+  display: inline-flex;
+}
+
+.asa-bloque.dentro:hover {
+  color: var(--texto);
+  background: var(--superficie-3);
+}
+
+.asa-bloque.dentro:active {
+  cursor: grabbing;
+}
+
+/* Imagen a pantalla completa, con flechas a los lados para pasar por las de la idea. */
 .visor-idea {
-  cursor: zoom-out;
-  padding: 32px;
+  padding: 40px 88px;
 }
 
 .visor-idea img {
@@ -3550,4 +3569,203 @@ body.arrastrando-fila * {
   object-fit: contain;
   border-radius: var(--radio);
   box-shadow: var(--sombra);
+  user-select: none;
+}
+
+.visor-idea .flecha-visor,
+.visor-idea .cerrar-visor {
+  position: absolute;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  border: 1px solid var(--borde);
+  background: color-mix(in srgb, var(--superficie) 80%, transparent);
+  backdrop-filter: blur(6px);
+  color: var(--texto);
+}
+
+.visor-idea .flecha-visor:hover:not(:disabled),
+.visor-idea .cerrar-visor:hover {
+  background: var(--superficie-3);
+  border-color: var(--borde-fuerte);
+}
+
+.visor-idea .flecha-visor:disabled {
+  opacity: 0.25;
+  cursor: default;
+}
+
+.visor-idea .flecha-visor svg {
+  width: 24px;
+  height: 24px;
+}
+
+.visor-idea .flecha-visor.izquierda {
+  left: 20px;
+  top: 50%;
+  transform: translateY(-50%);
+}
+
+.visor-idea .flecha-visor.derecha {
+  right: 20px;
+  top: 50%;
+  transform: translateY(-50%);
+}
+
+.visor-idea .cerrar-visor {
+  top: 16px;
+  right: 20px;
+  width: 40px;
+  height: 40px;
+}
+
+.contador-visor {
+  position: absolute;
+  bottom: 14px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--superficie) 80%, transparent);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  color: var(--texto-suave);
+}
+
+/* Zona para soltar imágenes: solo ella reacciona al arrastre. */
+.zona-soltar {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 120px;
+  padding: 16px;
+  border: 1.5px dashed var(--borde-fuerte);
+  border-radius: var(--radio-panel);
+  color: var(--texto-suave);
+  text-align: center;
+  font-size: 12px;
+  cursor: pointer;
+  transition:
+    background var(--transicion),
+    border-color var(--transicion),
+    color var(--transicion);
+}
+
+.zona-soltar small {
+  font-size: 11px;
+  color: var(--texto-tenue);
+}
+
+.zona-soltar:hover,
+.zona-soltar:focus-visible {
+  outline: none;
+  border-color: var(--texto-tenue);
+  color: var(--texto);
+  background: var(--superficie-2);
+}
+
+.zona-soltar.soltando {
+  border-color: var(--primario);
+  background: var(--primario-tinte);
+  color: var(--texto);
+}
+
+.zona-soltar.soltando svg {
+  color: var(--primario);
+}
+
+.zona-soltar.compacta {
+  flex-direction: row;
+  flex-wrap: wrap;
+  min-height: 0;
+  padding: 10px 12px;
+  gap: 4px 8px;
+}
+
+.zona-soltar.compacta small {
+  display: none;
+}
+
+.zona-idea {
+  margin: 0 10px 12px;
+}
+
+/* Diálogo «Nueva idea». */
+.modal-idea {
+  width: min(480px, calc(100vw - 32px));
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.modal-idea h2 {
+  margin: 0;
+}
+
+.modal-idea .modal-pie {
+  margin-top: 4px;
+}
+
+.previas-idea {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(76px, 1fr));
+  gap: 6px;
+  max-height: 180px;
+  overflow: auto;
+}
+
+.previa-idea {
+  position: relative;
+  aspect-ratio: 1;
+  border-radius: var(--radio-pequeno);
+  overflow: hidden;
+  border: 1px solid var(--borde-suave);
+  background: var(--superficie-2);
+}
+
+.previa-idea img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.previa-idea .boton-texto.solo-icono {
+  position: absolute;
+  top: 3px;
+  right: 3px;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: rgba(0, 0, 0, 0.65);
+  border-color: transparent;
+  color: #fff;
+  opacity: 0;
+}
+
+.previa-idea:hover .boton-texto.solo-icono,
+.previa-idea .boton-texto.solo-icono:focus-visible {
+  opacity: 1;
+}
+
+/* Idea recién creada: un destello en la lista. */
+.tarjeta-idea.recien-creada {
+  animation: destello-idea 1.4s ease;
+}
+
+@keyframes destello-idea {
+  0%,
+  35% {
+    border-color: var(--primario);
+    background: var(--primario-tinte);
+  }
+}
+
+.renombrar-tarjeta {
+  font-size: 13px;
+  font-weight: 600;
+  height: 26px;
+  margin: -3px 28px -3px -4px;
 }

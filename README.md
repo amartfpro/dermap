@@ -57,11 +57,13 @@ La bombilla de la barra superior muestra u oculta la columna Ideas.
    **Exportar .dermap** guarda el proyecto entero en un archivo (copia de seguridad o para otro
    ordenador) y **Abrir archivo .dermap…** lo abre como proyecto nuevo (con la aplicación
    instalada, también basta con hacer doble clic en el archivo).
-   **Ideas** (columna de la izquierda): lo que quiere el cliente. Cada idea es un título con
-   imágenes de referencia y textos, en el orden que quieras (se reordenan arrastrando, igual que
-   las ideas de la lista). Las imágenes se añaden con el botón, pegándolas con Ctrl+V o
-   soltándolas en la columna; doble clic las amplía y **Llevar al lienzo** las coloca en el
-   lienzo abierto como capa nueva, para calcar encima.
+   **Ideas** (columna de la izquierda): lo que quiere el cliente. **Nueva idea** pide el título
+   y deja soltar o elegir las primeras imágenes (opcional). Cada idea es un título con imágenes
+   de referencia y textos, en el orden que quieras: las ideas se reordenan arrastrando la
+   tarjeta y los bloques por su asa. Dentro de una idea, las imágenes se añaden en su zona de
+   soltar, con el botón o pegándolas con Ctrl+V. **Ver en grande** (o doble clic) las muestra a
+   pantalla completa con flechas (← →) para pasar por las demás, y **Llevar al lienzo** las
+   coloca en el lienzo abierto como capa nueva, para calcar encima.
 2. **Modelo** (visor 3D → **Modelo**): altura real, hombre o mujer, complexión, musculatura y
    tono de piel. El modelo se ve suavizado (teselado de Phong) con un material y una luz de piel. Los lienzos siguen al cuerpo al cambiarlo.
    **Postura** mueve el esqueleto de MakeHuman (163

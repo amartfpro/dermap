@@ -52,8 +52,9 @@ const SECCIONES: { titulo: string; filas: [string, string][] }[] = [
     titulo: traducible("Columna Ideas"),
     filas: [
       [traducible("Ctrl+V · soltar"), traducible("Añadir imágenes a la idea abierta (en la lista, a una idea nueva)")],
+      [traducible("F2"), traducible("Renombrar la idea seleccionada en la lista")],
       [traducible("Arrastrar"), traducible("Reordenar las ideas, o los bloques por su asa")],
-      [traducible("Doble clic"), traducible("Ver una imagen en grande")],
+      [traducible("Doble clic · ← →"), traducible("Ver una imagen en grande · pasar a la anterior o la siguiente")],
       [traducible("Esc"), traducible("Volver a la lista de ideas")],
     ],
   },
