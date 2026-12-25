@@ -89,7 +89,7 @@ export class Visor3D implements IContentRenderer {
   private resaltado = new THREE.Mesh(
     new THREE.BufferGeometry(),
     new THREE.MeshBasicMaterial({
-      color: 0x2b6cff,
+      color: 0xff4600,
       transparent: true,
       opacity: 0.55,
       depthWrite: false,
@@ -930,11 +930,11 @@ export class Visor3D implements IContentRenderer {
     ctx.beginPath();
     this.lazo.puntos.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
     ctx.closePath();
-    ctx.fillStyle = this.lazo.quitar ? "rgba(255, 77, 94, 0.18)" : "rgba(43, 108, 255, 0.18)";
+    ctx.fillStyle = this.lazo.quitar ? "rgba(90, 140, 230, 0.18)" : "rgba(255, 70, 0, 0.18)";
     ctx.fill();
     ctx.setLineDash([5, 4]);
     ctx.lineWidth = 1.5;
-    ctx.strokeStyle = this.lazo.quitar ? "#ff4d5e" : "#2b6cff";
+    ctx.strokeStyle = this.lazo.quitar ? "#5a8ce6" : "#ff4600";
     ctx.stroke();
   }
 
@@ -1322,7 +1322,7 @@ export class Visor3D implements IContentRenderer {
     this.construirResalte(lienzo, m.resalte);
   }
 
-  /** Borde de la zona (azul, el primario) y cortes (celeste), visibles solo en el lienzo activo. */
+  /** Borde de la zona (naranja) y cortes (azul), visibles solo en el lienzo activo. */
   private construirResalte(lienzo: Lienzo, resalte: THREE.Group): void {
     const { aplanado, verticeBase } = lienzo.zona;
     const cuerpo = this.cuerpo!.vertices;
@@ -1335,7 +1335,7 @@ export class Visor3D implements IContentRenderer {
     for (const borde of lienzo.geo.bordesIndices) {
       const linea = new THREE.LineLoop(
         new THREE.BufferGeometry().setFromPoints(borde.map((i) => punto(i, 0.08))),
-        new THREE.LineBasicMaterial({ color: 0x2b6cff }),
+        new THREE.LineBasicMaterial({ color: 0xff4600 }),
       );
       resalte.add(linea);
     }

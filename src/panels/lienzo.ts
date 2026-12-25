@@ -1297,7 +1297,7 @@ export class PanelLienzo implements IContentRenderer {
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     const { esquinas, giro } = this.manijas();
     const dpr = window.devicePixelRatio;
-    ctx.strokeStyle = "#2b6cff";
+    ctx.strokeStyle = "#ff4600";
     ctx.lineWidth = 1.5 * dpr;
     ctx.beginPath();
     esquinas.forEach((p, i) => (i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y)));
