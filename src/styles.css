@@ -3457,6 +3457,19 @@ body.arrastrando-fila * {
   position: relative;
 }
 
+/* Un texto es una tarjeta como las imágenes: el asa y los botones van en su franja de arriba. */
+.bloque-texto {
+  border: 1px solid var(--borde-suave);
+  border-radius: var(--radio);
+  background: var(--superficie-2);
+  transition: border-color var(--transicion);
+}
+
+.bloque-texto:hover,
+.bloque-texto:focus-within {
+  border-color: var(--borde);
+}
+
 .bloque-idea textarea {
   display: block;
   width: 100%;
@@ -3466,16 +3479,13 @@ body.arrastrando-fila * {
   font-size: 13px;
   line-height: 1.5;
   background: transparent;
-  border-color: transparent;
-  padding: 6px 8px;
-}
-
-.bloque-idea textarea:hover {
-  border-color: var(--borde);
+  border: none;
+  border-radius: var(--radio);
+  padding: 38px 10px 10px;
 }
 
 .bloque-idea textarea:focus {
-  background: var(--superficie-2);
+  outline: none;
 }
 
 .imagen-idea {
@@ -3570,6 +3580,27 @@ body.arrastrando-fila * {
   border-radius: var(--radio);
   box-shadow: var(--sombra);
   user-select: none;
+}
+
+.texto-visor {
+  width: min(760px, 100%);
+  max-height: 100%;
+  overflow: auto;
+  padding: 36px 40px;
+  border-radius: var(--radio-modal);
+  border: 1px solid var(--borde);
+  background: var(--superficie);
+  box-shadow: var(--sombra);
+  font-size: 20px;
+  line-height: 1.6;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  user-select: text;
+}
+
+.visor-idea img[hidden],
+.texto-visor[hidden] {
+  display: none;
 }
 
 .visor-idea .flecha-visor,

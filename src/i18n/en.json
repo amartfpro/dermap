@@ -645,8 +645,6 @@
   "Reordenar las ideas, o los bloques por su asa": "Reorder ideas, or blocks by their handle",
   "Esc": "Esc",
   "Volver a la lista de ideas": "Back to the list of ideas",
-  "Imagen anterior (←)": "Previous image (←)",
-  "Imagen siguiente (→)": "Next image (→)",
   "Cerrar (Esc)": "Close (Esc)",
   "Renombrar (F2)": "Rename (F2)",
   "Suelta aquí más imágenes, haz clic o pégalas con Ctrl+V": "Drop more images here, click, or paste them with Ctrl+V",
@@ -662,5 +660,8 @@
   "Renombrar la idea seleccionada en la lista": "Rename the selected idea in the list",
   "Doble clic · ← →": "Double-click · ← →",
   "Ver una imagen en grande · pasar a la anterior o la siguiente": "View an image large · go to the previous or next one",
-  "Ideas del proyecto": "Project ideas"
+  "Ideas del proyecto": "Project ideas",
+  "Anterior (←)": "Previous (←)",
+  "Siguiente (→)": "Next (→)",
+  "Ver en grande": "View large"
 }

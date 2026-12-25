@@ -227,9 +227,10 @@ export class PanelIdeas implements IContentRenderer {
    * Imagen a pantalla completa, con flechas a los lados para pasar por las demás imágenes de
    * la idea (también con ← y →). Esc, la X o un clic fuera de la imagen la cierran.
    */
-  private ampliar(bloque: BloqueImagen): void {
+  private ampliar(bloque: BloqueIdea): void {
     const idea = this.abierta ? this.proyecto?.idea(this.abierta) : undefined;
-    const imagenes = idea?.bloques.filter((b): b is BloqueImagen => b.tipo === "imagen") ?? [bloque];
+    // Se pasa por todos los bloques de la idea, imágenes y textos (los vacíos no).
+    const imagenes = idea?.bloques.filter((b) => b.tipo === "imagen" || b.texto.trim()) ?? [bloque];
     let i = Math.max(0, imagenes.findIndex((b) => b.id === bloque.id));
 
     const fondo = document.createElement("div");
@@ -237,13 +238,15 @@ export class PanelIdeas implements IContentRenderer {
     const img = document.createElement("img");
     img.alt = "";
     img.draggable = false;
-    const anterior = botonIcono("anterior", t("Imagen anterior (←)"), () => mostrar(i - 1), { clase: "flecha-visor izquierda" });
-    const siguiente = botonIcono("desplegar", t("Imagen siguiente (→)"), () => mostrar(i + 1), { clase: "flecha-visor derecha" });
+    const texto = document.createElement("div");
+    texto.className = "texto-visor";
+    const anterior = botonIcono("anterior", t("Anterior (←)"), () => mostrar(i - 1), { clase: "flecha-visor izquierda" });
+    const siguiente = botonIcono("desplegar", t("Siguiente (→)"), () => mostrar(i + 1), { clase: "flecha-visor derecha" });
     const contador = document.createElement("div");
     contador.className = "contador-visor";
     const cerrarBoton = botonIcono("cerrar", t("Cerrar (Esc)"), () => cerrar(), { clase: "cerrar-visor" });
     const varias = imagenes.length > 1;
-    fondo.append(img, cerrarBoton);
+    fondo.append(img, texto, cerrarBoton);
     if (varias) fondo.append(anterior, siguiente, contador);
 
     let turno = 0;
@@ -254,7 +257,16 @@ export class PanelIdeas implements IContentRenderer {
       anterior.disabled = i === 0;
       siguiente.disabled = i === imagenes.length - 1;
       contador.textContent = `${i + 1} / ${imagenes.length}`;
-      void this.url(imagenes[i]).then((url) => {
+      const actual = imagenes[i];
+      img.hidden = actual.tipo !== "imagen";
+      texto.hidden = actual.tipo !== "texto";
+      if (actual.tipo === "texto") {
+        texto.textContent = actual.texto;
+        texto.scrollTop = 0;
+        img.removeAttribute("src");
+        return;
+      }
+      void this.url(actual).then((url) => {
         if (pedido === turno && url) img.src = url;
       });
     };
@@ -481,17 +493,18 @@ export class PanelIdeas implements IContentRenderer {
       });
       requestAnimationFrame(ajustar);
       fila.append(area);
+      acciones.append(botonIcono("ampliar", t("Ver en grande"), () => this.ampliar(bloque)));
     } else {
       const imagen = this.imagen(bloque, "imagen-idea");
       imagen.addEventListener("dblclick", () => this.ampliar(bloque));
-      // El asa va dentro de la imagen, arriba a la izquierda, como los botones a la derecha.
-      asa.classList.add("dentro");
       fila.append(imagen);
       acciones.append(
         botonIcono("alLienzo", t("Llevar al lienzo como capa nueva"), () => void this.alLienzo(bloque)),
         botonIcono("ampliar", t("Ver en grande (doble clic)"), () => this.ampliar(bloque)),
       );
     }
+    // El asa va dentro del bloque, arriba a la izquierda, como los botones a la derecha.
+    asa.classList.add("dentro");
     acciones.append(botonIcono("borrar", bloque.tipo === "texto" ? t("Eliminar el texto") : t("Eliminar la imagen"), () => p.eliminarBloque(idea.id, bloque.id)));
     fila.append(asa, acciones);
     return fila;
