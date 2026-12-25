@@ -1,16 +1,15 @@
 /*
  * Dermap · sistema de diseño
- * Modo oscuro siempre. Color primario #ff4600; los neutros llevan un punto cálido del mismo
- * tono para que todo combine. Radios, alturas y espaciados salen de las variables de :root.
+ * Modo oscuro siempre. Color primario #2b6cff (azul); los neutros son cálidos y oscuros. Radios, alturas y espaciados salen de las variables de :root.
  */
 :root {
-  /* Primario (naranja-rojo) */
-  --primario: #ff4600;
-  --primario-claro: #ff6b33;
-  --primario-oscuro: #d93b00;
-  --primario-suave: #ff9a73;
-  --primario-tinte: rgba(255, 70, 0, 0.14);
-  --primario-tinte-fuerte: rgba(255, 70, 0, 0.26);
+  /* Primario (azul) */
+  --primario: #2b6cff;
+  --primario-claro: #5288ff;
+  --primario-oscuro: #1f55d6;
+  --primario-suave: #93b4ff;
+  --primario-tinte: rgba(43, 108, 255, 0.14);
+  --primario-tinte-fuerte: rgba(43, 108, 255, 0.26);
   --sobre-primario: #ffffff;
 
   /* Neutros cálidos */
@@ -325,7 +324,7 @@ input[type="range"]::-webkit-slider-thumb {
   height: 14px;
   margin-top: -5px;
   border-radius: 50%;
-  /* «Cristal» naranja como el botón activo de un segmentado, pero opaco: la pista no se ve a través. */
+  /* «Cristal» del color primario como el botón activo de un segmentado, pero opaco: la pista no se ve a través. */
   background: color-mix(in srgb, var(--primario) 22%, var(--fondo-tirador, var(--superficie)));
   border: 1.5px solid var(--primario);
   box-sizing: border-box;
