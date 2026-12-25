@@ -3485,6 +3485,22 @@ body.arrastrando-fila * {
   display: block;
 }
 
+.textos-tarjeta {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.texto-tarjeta {
+  padding: 5px 8px;
+  border-radius: var(--radio-pequeno);
+  background: var(--superficie-3);
+}
+
+.tarjeta-idea:hover .texto-tarjeta {
+  background: var(--superficie-4);
+}
+
 .extracto-idea {
   margin: 0;
   font-size: 12px;

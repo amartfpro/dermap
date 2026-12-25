@@ -362,7 +362,20 @@ export class PanelIdeas implements IContentRenderer {
       if (imagenes.length > 4) tira.dataset.mas = `+${imagenes.length - 4}`;
       contenido.push(tira);
     }
-    if (textos.length) contenido.push(Object.assign(document.createElement("p"), { className: "extracto-idea", textContent: textos.join(" · ") }));
+    if (textos.length) {
+      // Cada texto en su propio bloque, uno debajo de otro (hasta tres; el resumen cuenta todos).
+      const lista = document.createElement("div");
+      lista.className = "textos-tarjeta";
+      for (const texto of textos.slice(0, 3)) {
+        // El recorte a dos líneas va en el párrafo; el fondo y el relleno, en su caja.
+        const caja = document.createElement("div");
+        caja.className = "texto-tarjeta";
+        caja.append(Object.assign(document.createElement("p"), { className: "extracto-idea", textContent: texto }));
+        lista.append(caja);
+      }
+      if (textos.length > 3) lista.append(Object.assign(document.createElement("p"), { className: "extracto-idea tenue", textContent: t("y {n} más", { n: textos.length - 3 }) }));
+      contenido.push(lista);
+    }
     if (!imagenes.length && !textos.length) contenido.push(Object.assign(document.createElement("p"), { className: "extracto-idea tenue", textContent: t("Vacía") }));
     const resumen = [
       imagenes.length ? plural(imagenes.length, "{n} imagen", "{n} imágenes") : "",
