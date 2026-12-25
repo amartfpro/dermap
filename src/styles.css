@@ -3188,3 +3188,366 @@ body.arrastrando-fila * {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+
+/* ── Panel Ideas ────────────────────────────────────────────────────────── */
+
+.panel-ideas {
+  display: flex;
+  flex-direction: column;
+}
+
+.panel-ideas.soltando::after {
+  content: "";
+  position: absolute;
+  inset: 6px;
+  border: 1.5px dashed var(--primario);
+  border-radius: var(--radio-panel);
+  background: var(--primario-tinte);
+  pointer-events: none;
+}
+
+.cuerpo-ideas {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+}
+
+.pie-ideas .boton-texto.con-icono {
+  height: 28px;
+  padding: 0 10px 0 8px;
+  gap: 6px;
+  font-size: 12px;
+  background: transparent;
+  border-color: transparent;
+  color: var(--texto-suave);
+}
+
+.pie-ideas .boton-texto.con-icono:hover {
+  background: var(--superficie-3);
+  color: var(--texto);
+}
+
+.vacio-ideas {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: 28px 18px;
+  text-align: center;
+  color: var(--texto-suave);
+}
+
+.vacio-ideas p {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.5;
+  max-width: 240px;
+}
+
+.vacio-ideas small {
+  font-size: 11px;
+  color: var(--texto-tenue);
+}
+
+.vacio-ideas > svg {
+  color: var(--primario);
+}
+
+.vacio-ideas .boton-texto.con-icono {
+  height: var(--alto-control);
+  padding: 0 12px 0 10px;
+  gap: 6px;
+}
+
+/* Lista: una tarjeta por idea. */
+.lista-ideas {
+  list-style: none;
+  margin: 0;
+  padding: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.tarjeta-idea {
+  --fondo-fila: var(--superficie-2);
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 9px 10px;
+  border: 1px solid var(--borde-suave);
+  border-radius: var(--radio);
+  background: var(--fondo-fila);
+  cursor: pointer;
+  user-select: none;
+  transition:
+    background var(--transicion),
+    border-color var(--transicion);
+}
+
+.tarjeta-idea:hover {
+  --fondo-fila: var(--superficie-3);
+  border-color: var(--borde);
+}
+
+.tarjeta-idea:focus-visible {
+  outline: none;
+  border-color: var(--primario);
+}
+
+.titulo-tarjeta {
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  padding-right: 28px;
+}
+
+.tira-idea {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 4px;
+}
+
+.tira-idea[data-mas]::after {
+  content: attr(data-mas);
+  position: absolute;
+  right: 4px;
+  bottom: 4px;
+  padding: 1px 5px;
+  border-radius: var(--radio-pequeno);
+  background: rgba(0, 0, 0, 0.65);
+  font-size: 10px;
+  font-weight: 600;
+}
+
+.miniatura-idea {
+  aspect-ratio: 1 !important;
+  border-radius: var(--radio-pequeno);
+  overflow: hidden;
+  background: var(--superficie-4);
+}
+
+.miniatura-idea img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.extracto-idea {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--texto-suave);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  white-space: pre-line;
+}
+
+.extracto-idea.tenue,
+.resumen-idea {
+  color: var(--texto-tenue);
+  font-size: 11px;
+}
+
+.tarjeta-idea .acciones-fila,
+.bloque-idea .acciones-fila {
+  position: absolute;
+  top: 5px;
+  right: 5px;
+  display: none;
+  gap: 1px;
+  padding: 1px;
+  border-radius: var(--radio);
+  background: var(--fondo-fila);
+}
+
+.bloque-idea .acciones-fila {
+  background: color-mix(in srgb, var(--superficie) 88%, transparent);
+  backdrop-filter: blur(4px);
+  border: 1px solid var(--borde-suave);
+}
+
+.tarjeta-idea .acciones-fila .boton-texto.solo-icono,
+.bloque-idea .acciones-fila .boton-texto.solo-icono,
+.cabecera-idea .boton-texto.solo-icono {
+  width: 26px;
+  height: 26px;
+  background: transparent;
+  border-color: transparent;
+  color: var(--texto-suave);
+}
+
+.tarjeta-idea .acciones-fila .boton-texto.solo-icono:hover,
+.bloque-idea .acciones-fila .boton-texto.solo-icono:hover,
+.cabecera-idea .boton-texto.solo-icono:hover {
+  background: var(--superficie-4);
+  color: var(--texto);
+}
+
+.tarjeta-idea:hover .acciones-fila,
+.bloque-idea:hover .acciones-fila {
+  display: inline-flex;
+}
+
+/* Reordenar: la tarjeta o el bloque arrastrado se atenúa y una línea marca dónde caerá. */
+.lista-ideas .arrastrando,
+.bloques-idea .arrastrando {
+  opacity: 0.4;
+}
+
+.lista-ideas .soltar-antes::before,
+.lista-ideas .soltar-despues::after,
+.bloques-idea .soltar-antes::before,
+.bloques-idea .soltar-despues::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 2px;
+  border-radius: 1px;
+  background: var(--primario);
+  pointer-events: none;
+}
+
+.lista-ideas .soltar-antes::before,
+.bloques-idea .soltar-antes::before {
+  top: -4px;
+}
+
+.lista-ideas .soltar-despues::after,
+.bloques-idea .soltar-despues::after {
+  bottom: -4px;
+}
+
+/* Una idea abierta: título editable arriba y sus bloques debajo. */
+.cabecera-idea {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 6px 6px 6px 4px;
+  background: var(--superficie);
+  border-bottom: 1px solid var(--borde-suave);
+}
+
+.cabecera-idea .titulo-idea {
+  flex: 1;
+  min-width: 0;
+  font-size: 14px;
+  font-weight: 600;
+  background: transparent;
+  border-color: transparent;
+}
+
+.cabecera-idea .titulo-idea:hover {
+  border-color: var(--borde);
+}
+
+.cabecera-idea .titulo-idea:focus {
+  background: var(--superficie-2);
+}
+
+.bloques-idea {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px;
+}
+
+.bloque-idea {
+  position: relative;
+}
+
+.bloque-idea textarea {
+  display: block;
+  width: 100%;
+  min-height: 36px;
+  resize: none;
+  overflow: hidden;
+  font-size: 13px;
+  line-height: 1.5;
+  background: transparent;
+  border-color: transparent;
+  padding: 6px 8px;
+}
+
+.bloque-idea textarea:hover {
+  border-color: var(--borde);
+}
+
+.bloque-idea textarea:focus {
+  background: var(--superficie-2);
+}
+
+.imagen-idea {
+  max-height: 520px;
+  margin: 0 auto;
+  max-width: 100%;
+  border-radius: var(--radio);
+  overflow: hidden;
+  background: var(--superficie-2);
+  border: 1px solid var(--borde-suave);
+}
+
+.imagen-idea img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.imagen-idea.sin-imagen,
+.miniatura-idea.sin-imagen {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--texto-tenue);
+}
+
+.asa-bloque {
+  position: absolute;
+  left: -9px;
+  top: 6px;
+  display: none;
+  padding: 3px 1px;
+  border-radius: var(--radio-pequeno);
+  color: var(--texto-tenue);
+  cursor: grab;
+  background: var(--superficie);
+}
+
+.asa-bloque:hover {
+  color: var(--texto);
+}
+
+.bloque-idea:hover .asa-bloque {
+  display: block;
+}
+
+.bloques-idea .vacio-ideas {
+  border: 1px dashed var(--borde);
+  border-radius: var(--radio);
+}
+
+/* Imagen a pantalla completa. */
+.visor-idea {
+  cursor: zoom-out;
+  padding: 32px;
+}
+
+.visor-idea img {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+  border-radius: var(--radio);
+  box-shadow: var(--sombra);
+}

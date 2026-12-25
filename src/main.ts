@@ -8,6 +8,7 @@ import { abrirFicha } from "./panels/ficha";
 import { abrirAyuda } from "./panels/ayuda";
 import { PanelLienzo, panelLienzoActual } from "./panels/lienzo";
 import { PanelCapas } from "./panels/capas";
+import { PanelIdeas } from "./panels/ideas";
 import { app } from "./estado";
 import { abrirArchivoInicial, abrirProyecto, exportarProyecto } from "./proyectos/gestor";
 import { inicioVisible, mostrarInicio, ocultarInicio, volverAlInicio } from "./inicio/inicio";
@@ -17,7 +18,7 @@ import { instalarTooltips } from "./ui/tooltip";
 import { firma } from "./ui/firma";
 import { enTauri, sistemaArchivos } from "./proyectos/sistema-archivos";
 
-const CLAVE_LAYOUT = "dermap.layout.v4";
+const CLAVE_LAYOUT = "dermap.layout.v5";
 /** Proyecto que reabrir tras recargar la interfaz al cambiar de idioma. */
 const CLAVE_REABRIR = "dermap.reabrir";
 
@@ -25,6 +26,7 @@ const componentes: Record<string, () => IContentRenderer> = {
   visor3d: () => new Visor3D(),
   lienzo: () => new PanelLienzo(),
   capas: () => new PanelCapas(),
+  ideas: () => new PanelIdeas(),
 };
 
 /** Paneles como tarjetas con radio sobre el fondo, separados por un hueco. */
@@ -57,12 +59,20 @@ const TITULOS: Record<string, string> = {
   visor3d: traducible("Modelo"),
   lienzo: traducible("Lienzo"),
   capas: traducible("Capas"),
+  ideas: traducible("Ideas"),
 };
 
 function layoutInicial(api: DockviewApi): void {
-  // En el orden del trabajo: Modelo (elegir la zona) → Lienzo (dibujar) → Capas, junto al lienzo.
+  // En el orden del trabajo: Ideas (qué quiere el cliente) → Modelo (elegir la zona) → Lienzo
+  // (dibujar) → Capas, junto al lienzo.
   api.clear();
-  api.addPanel({ id: "visor3d", component: "visor3d", title: t(TITULOS.visor3d) });
+  api.addPanel({ id: "ideas", component: "ideas", title: t(TITULOS.ideas) });
+  api.addPanel({
+    id: "visor3d",
+    component: "visor3d",
+    title: t(TITULOS.visor3d),
+    position: { referencePanel: "ideas", direction: "right" },
+  });
   api.addPanel({
     id: "lienzo",
     component: "lienzo",
@@ -76,13 +86,14 @@ function layoutInicial(api: DockviewApi): void {
     position: { referencePanel: "lienzo", direction: "right" },
     initialWidth: 290,
   });
-  // Modelo algo más de un tercio, Capas estrecha y el resto para el lienzo. Al arrancar el espacio
+  // Ideas y Capas estrechas, Modelo algo menos de un tercio y el resto para el lienzo. Al arrancar el espacio
   // de trabajo puede estar oculto (pantalla de inicio): se ajusta cuando tenga tamaño.
   const ajustar = () => {
     const ancho = contenedor.clientWidth;
     if (!ancho) return false;
     // En este orden: cada cambio lo absorbe la columna vecina (la del lienzo al final).
-    api.getPanel("visor3d")?.group.api.setSize({ width: Math.round(ancho * 0.36) });
+    api.getPanel("ideas")?.group.api.setSize({ width: ANCHO_IDEAS });
+    api.getPanel("visor3d")?.group.api.setSize({ width: Math.round(ancho * 0.3) });
     api.getPanel("capas")?.group.api.setSize({ width: 290 });
     return true;
   };
@@ -94,6 +105,30 @@ function layoutInicial(api: DockviewApi): void {
     });
     observador.observe(contenedor);
   });
+}
+
+const ANCHO_IDEAS = 260;
+
+/** La columna Ideas se puede cerrar y volver a abrir desde la barra superior (a la izquierda). */
+function alternarIdeas(): void {
+  const panel = dock.getPanel("ideas");
+  if (panel) {
+    panel.api.close();
+    return;
+  }
+  const primero = dock.getPanel("visor3d") ?? dock.panels[0];
+  dock.addPanel({
+    id: "ideas",
+    component: "ideas",
+    title: t(TITULOS.ideas),
+    position: primero ? { referencePanel: primero.id, direction: "left" } : undefined,
+    initialWidth: ANCHO_IDEAS,
+  });
+  aplicarMinimos();
+}
+
+function marcarIdeas(): void {
+  document.getElementById("ideas")?.classList.toggle("activo", !!dock.getPanel("ideas"));
 }
 
 // Restaura la distribución guardada; si no hay o está dañada, usa la inicial.
@@ -118,7 +153,7 @@ for (const panel of dock.panels) if (TITULOS[panel.id]) panel.api.setTitle(t(TIT
  * Ancho mínimo de cada columna, para que ninguna se deforme al estrecharla: lo justo para sus
  * herramientas. La ventana de la aplicación tiene un mínimo que deja sitio a las tres.
  */
-const ANCHO_MINIMO: Record<string, number> = { visor3d: 320, lienzo: 400, capas: 230 };
+const ANCHO_MINIMO: Record<string, number> = { visor3d: 320, lienzo: 400, capas: 230, ideas: 220 };
 function aplicarMinimos(): void {
   for (const panel of dock.panels) {
     const minimo = ANCHO_MINIMO[panel.id];
@@ -131,6 +166,7 @@ aplicarMinimos();
 // Barra superior: solo iconos con tooltip (como Illustrator).
 const iconosBarra: [string, NombreIcono, string][] = [
   ["inicio", "inicio", traducible("Inicio: proyectos y nuevo proyecto")],
+  ["ideas", "idea", traducible("Mostrar u ocultar las ideas del proyecto")],
   ["ficha", "ficha", traducible("Ficha del cliente: datos, cita y notas")],
   ["exportar-proyecto", "descargar", traducible("Exportar el proyecto a un archivo .dermap (copia de seguridad o para otro ordenador)")],
   ["ayuda", "ayuda", traducible("Flujo de trabajo y atajos de teclado (F1)")],
@@ -178,6 +214,10 @@ document.getElementById("restablecer")!.addEventListener("click", () => {
   aplicarMinimos();
 });
 document.getElementById("ayuda")!.addEventListener("click", abrirAyuda);
+document.getElementById("ideas")!.addEventListener("click", alternarIdeas);
+dock.onDidAddPanel(marcarIdeas);
+dock.onDidRemovePanel(marcarIdeas);
+marcarIdeas();
 document.getElementById("ficha")!.addEventListener("click", () => void abrirFicha());
 document.getElementById("presentar")!.addEventListener("click", () => visorActual()?.presentar(true));
 document.getElementById("inicio")!.addEventListener("click", () => void volverAlInicio());

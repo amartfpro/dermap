@@ -3,7 +3,8 @@
  * Si cambia la forma de estos datos, se sube VERSION_FORMATO y se añade una migración.
  *
  *   <Proyecto>/
- *     proyecto.json                  ficha, modelo y árbol (carpetas, orden y visibilidad)
+ *     proyecto.json                  ficha, modelo, árbol (carpetas, orden y visibilidad) e ideas
+ *     ideas/<id>.<png|jpg|webp>      imágenes de las ideas
  *     <nombre>_<id>.lienzo/
  *       lienzo.json                  tamaño, capas y ajustes
  *       zona.bin                     zona del cuerpo y aplanado (binario)
@@ -20,7 +21,22 @@ export interface Proyecto {
   modelo: ModeloCuerpo;
   /** Árbol de carpetas y lienzos. El orden (en profundidad) es el orden de dibujo en el 3D. */
   arbol: NodoArbol[];
+  /** Ideas del proyecto (referencias e intenciones del diseño). Opcional en proyectos anteriores. */
+  ideas?: Idea[];
 }
+
+/** Una idea: un título y bloques de texto o imagen, en orden. */
+export interface Idea {
+  id: string;
+  titulo: string;
+  bloques: BloqueIdea[];
+  creado: string; // ISO 8601
+}
+
+export type BloqueIdea =
+  | { tipo: "texto"; id: string; texto: string }
+  /** `archivo`: nombre del archivo dentro de la carpeta ideas/ del proyecto. */
+  | { tipo: "imagen"; id: string; archivo: string; ancho: number; alto: number };
 
 /** Ficha del cliente (RF-05). Los campos opcionales no existían en los primeros proyectos. */
 export interface FichaCliente {

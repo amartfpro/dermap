@@ -45,8 +45,9 @@ el almacenamiento del navegador, no en disco).
 
 La interfaz sigue el estilo de Illustrator: herramientas como iconos en rieles verticales (pasa
 el ratón para ver el nombre y el atajo), una barra de control arriba con las opciones de la
-herramienta activa y menús con un triangulito en la esquina del icono. Los tres paneles
-(Capas, Visor 3D y Lienzo) se redimensionan arrastrando la línea que aparece entre ellos.
+herramienta activa y menús con un triangulito en la esquina del icono. Las cuatro columnas
+(Ideas, Modelo, Lienzo y Capas) se redimensionan arrastrando la línea que aparece entre ellas.
+La bombilla de la barra superior muestra u oculta la columna Ideas.
 
 1. **Inicio**: al abrir la app aparecen los proyectos (uno por cliente, en
    `Documentos/Dermap/`) con su portada. **Nuevo proyecto** pide la ficha del cliente y su
@@ -56,6 +57,11 @@ herramienta activa y menús con un triangulito en la esquina del icono. Los tres
    **Exportar .dermap** guarda el proyecto entero en un archivo (copia de seguridad o para otro
    ordenador) y **Abrir archivo .dermap…** lo abre como proyecto nuevo (con la aplicación
    instalada, también basta con hacer doble clic en el archivo).
+   **Ideas** (columna de la izquierda): lo que quiere el cliente. Cada idea es un título con
+   imágenes de referencia y textos, en el orden que quieras (se reordenan arrastrando, igual que
+   las ideas de la lista). Las imágenes se añaden con el botón, pegándolas con Ctrl+V o
+   soltándolas en la columna; doble clic las amplía y **Llevar al lienzo** las coloca en el
+   lienzo abierto como capa nueva, para calcar encima.
 2. **Modelo** (visor 3D → **Modelo**): altura real, hombre o mujer, complexión, musculatura y
    tono de piel. El modelo se ve suavizado (teselado de Phong) con un material y una luz de piel. Los lienzos siguen al cuerpo al cambiarlo.
    **Postura** mueve el esqueleto de MakeHuman (163
@@ -155,7 +161,8 @@ src-tauri/             configuración de Tauri y permisos
 
 ```text
 Documentos/Dermap/<Proyecto>/
-  proyecto.json                 ficha, modelo y árbol (carpetas, orden, visibilidad)
+  proyecto.json                 ficha, modelo, árbol (carpetas, orden, visibilidad) e ideas
+  ideas/<id>.<png|jpg|webp>     imágenes de las ideas (las muy grandes se reducen a 2560 px)
   <lienzo>_<id>.lienzo/
     lienzo.json                 tamaño, capas y ajustes
     zona.bin                    zona del cuerpo y aplanado

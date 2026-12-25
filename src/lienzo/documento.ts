@@ -489,9 +489,9 @@ class PasoEstructura implements Paso {
   }
 }
 
-export function aBlob(lamina: Lamina): Promise<Blob> {
-  if ("convertToBlob" in lamina) return lamina.convertToBlob({ type: "image/png" });
+export function aBlob(lamina: Lamina, tipo = "image/png", calidad?: number): Promise<Blob> {
+  if ("convertToBlob" in lamina) return lamina.convertToBlob({ type: tipo, quality: calidad });
   return new Promise((resolver, rechazar) =>
-    lamina.toBlob((b) => (b ? resolver(b) : rechazar(new Error("No se pudo comprimir la tesela"))), "image/png"),
+    lamina.toBlob((b) => (b ? resolver(b) : rechazar(new Error("No se pudo comprimir la imagen"))), tipo, calidad),
   );
 }

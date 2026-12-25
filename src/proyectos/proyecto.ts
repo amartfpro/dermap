@@ -14,10 +14,14 @@ import {
   type Proyecto,
   type ModeloCuerpo,
   type FichaCliente,
+  type BloqueIdea,
+  type Idea,
 } from "./modelo";
 import { escribirTextoSeguro, type SistemaArchivos } from "./sistema-archivos";
 
 const ARCHIVO_PROYECTO = "proyecto.json";
+/** Carpeta de las imágenes de las ideas, dentro del proyecto. */
+export const CARPETA_IDEAS = "ideas";
 /** Guardado automático: tras unos segundos sin cambios, y como mucho cada 2 minutos (RNF-11). */
 const ESPERA_GUARDADO_MS = 10_000;
 const MAXIMO_SIN_GUARDAR_MS = 120_000;
@@ -75,8 +79,8 @@ interface EstadoEnDisco {
 /**
  * Proyecto abierto: los datos de proyecto.json, los lienzos cargados y el guardado automático.
  *
- * Eventos: «arbol» (cambió el árbol: nombres, orden, carpetas, visibilidad) y «guardado»
- * (cambió el estado de guardado).
+ * Eventos: «arbol» (cambió el árbol: nombres, orden, carpetas, visibilidad), «ideas» (cambió
+ * alguna idea) y «guardado» (cambió el estado de guardado).
  */
 export class ProyectoAbierto extends EventTarget {
   readonly lienzos = new Map<string, Lienzo>();
@@ -331,6 +335,123 @@ export class ProyectoAbierto extends EventTarget {
     this.programarGuardado();
   }
 
+  // ── Ideas ─────────────────────────────────────────────────────────────────────
+
+  get ideas(): Idea[] {
+    return (this.datos.ideas ??= []);
+  }
+
+  idea(id: string): Idea | undefined {
+    return this.ideas.find((i) => i.id === id);
+  }
+
+  /** Crea una idea vacía al principio de la lista (lo último, arriba). */
+  nuevaIdea(titulo: string): Idea {
+    const idea: Idea = { id: nuevoId(), titulo, bloques: [], creado: new Date().toISOString() };
+    this.ideas.unshift(idea);
+    this.cambioIdeas();
+    return idea;
+  }
+
+  renombrarIdea(id: string, titulo: string): void {
+    const idea = this.idea(id);
+    if (!idea || idea.titulo === titulo) return;
+    idea.titulo = titulo;
+    this.cambioIdeas(false);
+  }
+
+  /** Las imágenes se borran del disco al guardar (ver limpiarImagenesIdeas). */
+  eliminarIdea(id: string): void {
+    const i = this.ideas.findIndex((x) => x.id === id);
+    if (i < 0) return;
+    this.ideas.splice(i, 1);
+    this.cambioIdeas();
+  }
+
+  /** Mueve una idea delante de otra (o al final, si `antesDe` es null). */
+  moverIdea(id: string, antesDe: string | null): void {
+    moverEn(this.ideas, id, antesDe);
+    this.cambioIdeas();
+  }
+
+  añadirTexto(idea: string, texto = "", antesDe: string | null = null): BloqueIdea | null {
+    const i = this.idea(idea);
+    if (!i) return null;
+    const bloque: BloqueIdea = { tipo: "texto", id: nuevoId(), texto };
+    insertarAntes(i.bloques, bloque, antesDe);
+    this.cambioIdeas();
+    return bloque;
+  }
+
+  /**
+   * Guarda la imagen en la carpeta ideas/ del proyecto y la añade a la idea. Las fotos muy
+   * grandes se reducen (una referencia no necesita más), las demás se guardan tal cual.
+   */
+  async añadirImagen(idea: string, archivo: Blob, antesDe: string | null = null): Promise<BloqueIdea | null> {
+    const i = this.idea(idea);
+    if (!i) return null;
+    const { bytes, extension, ancho, alto } = await prepararImagen(archivo);
+    const id = nuevoId();
+    const nombre = `${id}.${extension}`;
+    const dir = `${this.carpeta}/${CARPETA_IDEAS}`;
+    if (!(await this.fs.existe(dir))) await this.fs.crearCarpeta(dir);
+    await this.fs.escribirBinario(`${dir}/${nombre}`, bytes);
+    // La idea puede haberse borrado mientras se escribía.
+    if (!this.idea(idea)) return null;
+    const bloque: BloqueIdea = { tipo: "imagen", id, archivo: nombre, ancho, alto };
+    insertarAntes(i.bloques, bloque, antesDe);
+    this.cambioIdeas();
+    return bloque;
+  }
+
+  /** Ruta de la imagen de un bloque, para leerla con el sistema de archivos. */
+  rutaImagenIdea(bloque: Extract<BloqueIdea, { tipo: "imagen" }>): string {
+    return `${this.carpeta}/${CARPETA_IDEAS}/${bloque.archivo}`;
+  }
+
+  cambiarTexto(idea: string, bloque: string, texto: string): void {
+    const b = this.idea(idea)?.bloques.find((x) => x.id === bloque);
+    if (b?.tipo !== "texto" || b.texto === texto) return;
+    b.texto = texto;
+    this.cambioIdeas(false);
+  }
+
+  eliminarBloque(idea: string, bloque: string): void {
+    const bloques = this.idea(idea)?.bloques;
+    const i = bloques?.findIndex((x) => x.id === bloque) ?? -1;
+    if (!bloques || i < 0) return;
+    bloques.splice(i, 1);
+    this.cambioIdeas();
+  }
+
+  moverBloque(idea: string, bloque: string, antesDe: string | null): void {
+    const bloques = this.idea(idea)?.bloques;
+    if (!bloques) return;
+    moverEn(bloques, bloque, antesDe);
+    this.cambioIdeas();
+  }
+
+  /** `repintar` = false cuando el cambio ya se ve (escribir en un texto). */
+  private cambioIdeas(repintar = true): void {
+    this.dispatchEvent(new CustomEvent("ideas", { detail: { repintar } }));
+    this.programarGuardado();
+  }
+
+  /** Borra de ideas/ las imágenes que ya no usa ninguna idea (tras guardar proyecto.json). */
+  private async limpiarImagenesIdeas(): Promise<void> {
+    const dir = `${this.carpeta}/${CARPETA_IDEAS}`;
+    if (!(await this.fs.existe(dir))) return;
+    const usadas = new Set(this.ideas.flatMap((i) => i.bloques.flatMap((b) => (b.tipo === "imagen" ? [b.archivo] : []))));
+    for (const e of await this.fs.listar(dir)) {
+      if (e.carpeta || usadas.has(e.nombre)) continue;
+      try {
+        await this.fs.borrar(`${dir}/${e.nombre}`);
+      } catch (error) {
+        console.error("No se pudo borrar una imagen de ideas", error);
+      }
+    }
+  }
+
   renombrarProyecto(nombre: string): void {
     if (!nombre.trim()) return;
     this.datos.nombre = nombre.trim();
@@ -412,6 +533,7 @@ export class ProyectoAbierto extends EventTarget {
           // proyecto.json es pequeño: se reescribe en cada guardado (fecha de modificación incluida).
           this.datos.ficha.modificado = new Date().toISOString();
           await escribirTextoSeguro(this.fs, `${this.carpeta}/${ARCHIVO_PROYECTO}`, JSON.stringify(this.datos, null, 2));
+          await this.limpiarImagenesIdeas();
           this.ultimoError = "";
           this.fijarEstado(this.repetirGuardado ? "pendiente" : "guardado");
         } catch (error) {
@@ -610,4 +732,42 @@ function migrar(datos: Proyecto): Proyecto {
 
 function buscarEn(lista: NodoArbol[], id: string): boolean {
   return lista.some((n) => n.id === id || (n.tipo === "carpeta" && buscarEn(n.hijos, id)));
+}
+
+function insertarAntes<T extends { id: string }>(lista: T[], elemento: T, antesDe: string | null): void {
+  const i = antesDe ? lista.findIndex((x) => x.id === antesDe) : -1;
+  if (i < 0) lista.push(elemento);
+  else lista.splice(i, 0, elemento);
+}
+
+function moverEn<T extends { id: string }>(lista: T[], id: string, antesDe: string | null): void {
+  if (id === antesDe) return;
+  const i = lista.findIndex((x) => x.id === id);
+  if (i < 0) return;
+  const [elemento] = lista.splice(i, 1);
+  insertarAntes(lista, elemento, antesDe);
+}
+
+/** Lado máximo de las imágenes de las ideas. */
+const LADO_MAXIMO_IDEA = 2560;
+const TIPOS_IDEA: Record<string, string> = { "image/png": "png", "image/jpeg": "jpg", "image/webp": "webp", "image/gif": "gif" };
+
+async function prepararImagen(archivo: Blob): Promise<{ bytes: Uint8Array; extension: string; ancho: number; alto: number }> {
+  const imagen = await createImageBitmap(archivo);
+  const { width: ancho, height: alto } = imagen;
+  const extension = TIPOS_IDEA[archivo.type];
+  if (extension && Math.max(ancho, alto) <= LADO_MAXIMO_IDEA) {
+    imagen.close();
+    return { bytes: new Uint8Array(await archivo.arrayBuffer()), extension, ancho, alto };
+  }
+  // Demasiado grande o en un formato que no se guarda tal cual: se reduce y se recodifica.
+  const escala = Math.min(1, LADO_MAXIMO_IDEA / Math.max(ancho, alto));
+  const w = Math.max(1, Math.round(ancho * escala));
+  const h = Math.max(1, Math.round(alto * escala));
+  const c = crearLamina(w, h);
+  contexto(c).drawImage(imagen, 0, 0, w, h);
+  imagen.close();
+  const png = archivo.type === "image/png";
+  const blob = await aBlob(c, png ? "image/png" : "image/jpeg", 0.9);
+  return { bytes: new Uint8Array(await blob.arrayBuffer()), extension: png ? "png" : "jpg", ancho: w, alto: h };
 }
