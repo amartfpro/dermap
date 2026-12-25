@@ -144,6 +144,7 @@ export class PanelLienzo implements IContentRenderer {
     this.barra.className = "herramientas barra-control barra-opciones";
     this.riel = document.createElement("div");
     this.riel.className = "riel";
+    this.riel.dataset.tutorial = "riel-lienzo";
     this.barraVista = document.createElement("div");
     this.barraVista.className = "barra-vista";
     this.montarHerramientas();
@@ -323,6 +324,7 @@ export class PanelLienzo implements IContentRenderer {
     const exportar = botonIcono("exportar", t("Exportar el stencil a escala real en PDF (A4) o PNG"), () => this.lienzo && abrirDialogoExportar(this.lienzo), {
       clase: "acento",
     });
+    exportar.id = "tutorial-exportar";
     const sep = () => Object.assign(document.createElement("span"), { className: "separador-control" });
     this.barra.append(
       preset,

@@ -72,7 +72,8 @@ function marco(contenido: HTMLElement, vista: "recientes" | "nuevo" = "recientes
   const recientes = boton("capas", t("Proyectos"), () => mostrarInicio("recientes"), "grande" + (vista === "recientes" ? " activo" : ""));
   const nav = document.createElement("nav");
   nav.className = "inicio-nav";
-  nav.append(nuevo, recientes, importar);
+  const tutorial = boton("tutorial", t("Tutorial"), () => void import("../ui/tutorial").then((m) => m.abrirTutorial()), "grande fantasma tutorial-inicio");
+  nav.append(nuevo, recientes, importar, tutorial);
   const pie = document.createElement("div");
   pie.className = "inicio-pie";
   pie.append(firma());

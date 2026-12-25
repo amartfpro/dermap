@@ -86,6 +86,7 @@ const ICONOS = {
   anterior: "ChevronLeft",
   renombrar: "Pencil",
   aviso: "TriangleAlert",
+  tutorial: "GraduationCap",
   corazon: "Heart",
   mensaje: "MessageCircle",
   desagrupar: "FolderOutput",

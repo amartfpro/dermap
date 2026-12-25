@@ -58,6 +58,7 @@ export class PanelCapas implements IContentRenderer {
 
     const barra = document.createElement("div");
     barra.className = "pie-iconos";
+    barra.dataset.tutorial = "pie-capas";
     const archivo = document.createElement("input");
     archivo.type = "file";
     archivo.accept = "image/png,image/jpeg";

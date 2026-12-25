@@ -126,7 +126,14 @@ export function abrirAyuda(): void {
   cabecera.className = "cabecera-ayuda";
   const titulo = document.createElement("h2");
   titulo.textContent = t("Flujo de trabajo y atajos de teclado");
-  cabecera.append(titulo, botonIcono("cerrar", t("Cerrar (Esc)"), () => cerrar()));
+  const tutorial = botonIcono("tutorial", t("Ver el tutorial paso a paso"), () => {
+    cerrar();
+    void import("../ui/tutorial").then((m) => m.abrirTutorial());
+  }, { texto: t("Tutorial") });
+  const acciones = document.createElement("div");
+  acciones.className = "acciones-ayuda";
+  acciones.append(tutorial, botonIcono("cerrar", t("Cerrar (Esc)"), () => cerrar()));
+  cabecera.append(titulo, acciones);
 
   const cuerpo = document.createElement("div");
   cuerpo.className = "cuerpo-ayuda";

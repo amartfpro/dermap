@@ -201,6 +201,7 @@ export class Visor3D implements IContentRenderer {
     const hueco = Object.assign(document.createElement("span"), { className: "hueco" });
     const riel = document.createElement("div");
     riel.className = "riel";
+    riel.dataset.tutorial = "riel-modelo";
     riel.append(
       this.botonSeleccionar,
       this.botonLazo,
@@ -211,14 +212,14 @@ export class Visor3D implements IContentRenderer {
       this.botonCorte,
       botonIcono("cerrar", t("Quitar los cortes"), () => this.quitarCortesExtra()),
       separador(),
-      botonIcono("aplanar", t("Mapear la zona seleccionada en un lienzo nuevo (Intro)"), () => void this.aplanar(), { clase: "acento" }),
+      Object.assign(botonIcono("aplanar", t("Mapear la zona seleccionada en un lienzo nuevo (Intro)"), () => void this.aplanar(), { clase: "acento" }), { id: "tutorial-mapear" }),
       separador(),
       this.botonPintar,
       hueco,
       vistas,
       botonIcono("encuadrar", t("Encuadrar la zona del lienzo activo (F)"), () => app.activo && this.encuadrarZona(app.activo)),
       botonIcono("camara", t("Guardar la vista en PNG para enseñarla al cliente"), () => void this.exportarImagen()),
-      botonIcono("cuerpo", t("Modelo: altura, complexión, postura y tono de piel"), () => this.panelCuerpo.alternar()),
+      Object.assign(botonIcono("cuerpo", t("Modelo: altura, complexión, postura y tono de piel"), () => this.panelCuerpo.alternar()), { id: "tutorial-ajustes-modelo" }),
     );
 
     // ── Barra de control (arriba): opciones de la herramienta activa ──

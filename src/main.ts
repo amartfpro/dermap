@@ -7,6 +7,7 @@ import "./estilos/fuentes.css";
 import { Visor3D, visorActual } from "./panels/visor3d";
 import { abrirFicha } from "./panels/ficha";
 import { abrirAyuda } from "./panels/ayuda";
+import { abrirTutorial } from "./ui/tutorial";
 import { PanelLienzo, panelLienzoActual } from "./panels/lienzo";
 import { PanelCapas } from "./panels/capas";
 import { PanelIdeas } from "./panels/ideas";
@@ -222,6 +223,7 @@ const iconosBarra: [string, NombreIcono, string][] = [
   ["ideas", "idea", traducible("Ideas del proyecto")],
   ["ficha", "ficha", traducible("Ficha del cliente: datos, cita y notas")],
   ["exportar-proyecto", "descargar", traducible("Exportar el proyecto a un archivo .dermap (copia de seguridad o para otro ordenador)")],
+  ["tutorial", "tutorial", traducible("Tutorial: recorre la aplicación paso a paso")],
   ["ayuda", "ayuda", traducible("Flujo de trabajo y atajos de teclado (F1)")],
   ["restablecer", "distribucion", traducible("Restablecer la distribución de paneles")],
   ["presentar", "presentar", traducible("Presentar al cliente a pantalla completa (F5)")],
@@ -270,6 +272,7 @@ document.getElementById("restablecer")!.addEventListener("click", () => {
   aplicarMinimos();
 });
 document.getElementById("ayuda")!.addEventListener("click", abrirAyuda);
+document.getElementById("tutorial")!.addEventListener("click", abrirTutorial);
 document.getElementById("ideas")!.addEventListener("click", alternarIdeas);
 dock.onDidAddPanel((panel) => {
   marcarIdeas();
