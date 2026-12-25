@@ -956,47 +956,184 @@ input[type="radio"] {
 
 /* Ayuda */
 .modal-ayuda {
-  width: min(980px, calc(100vw - 32px));
+  width: min(1040px, calc(100vw - 32px));
+  max-height: calc(100vh - 48px);
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
 }
 
-.ayuda-columnas {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(420px, 1fr));
-  gap: 6px 28px;
+.cabecera-ayuda {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 14px 14px 22px;
+  border-bottom: 1px solid var(--borde-suave);
 }
 
-.ayuda-columnas h3 {
-  margin: 12px 0 8px;
-  font-size: 12px;
+.cabecera-ayuda h2 {
+  margin: 0;
+}
+
+.cabecera-ayuda .boton-texto.solo-icono {
+  background: transparent;
+  border-color: transparent;
+  color: var(--texto-suave);
+}
+
+.cabecera-ayuda .boton-texto.solo-icono:hover {
+  background: var(--superficie-3);
+  color: var(--texto);
+}
+
+.cuerpo-ayuda {
+  overflow: auto;
+  padding: 6px 22px 22px;
+}
+
+.cuerpo-ayuda h3 {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin: 16px 0 10px;
+  font-size: 11.5px;
   font-weight: 650;
   text-transform: uppercase;
   letter-spacing: 0.05em;
   color: var(--primario);
 }
 
-.ayuda-columnas dl {
+.cuerpo-ayuda h3 small {
+  font-size: 11px;
+  font-weight: 400;
+  text-transform: none;
+  letter-spacing: 0;
+  color: var(--texto-tenue);
+}
+
+/* Flujo: los pasos numerados en una rejilla de tarjetas. */
+.flujo-ayuda {
+  list-style: none;
+  counter-reset: paso;
+  margin: 0;
+  padding: 0;
   display: grid;
-  grid-template-columns: max-content 1fr;
-  gap: 6px 14px;
-  margin: 0;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 8px;
 }
 
-.ayuda-columnas dt {
-  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  font-size: 11.5px;
-  color: var(--texto);
-  white-space: nowrap;
+.flujo-ayuda li {
+  counter-increment: paso;
+  padding: 10px 12px;
+  border: 1px solid var(--borde-suave);
+  border-radius: var(--radio);
+  background: var(--superficie-2);
 }
 
-.ayuda-columnas dd {
-  margin: 0;
+.flujo-ayuda strong {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+}
+
+.flujo-ayuda strong::before {
+  content: counter(paso);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--primario-tinte);
+  color: var(--primario);
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.flujo-ayuda p {
+  margin: 6px 0 0;
+  font-size: 12px;
+  line-height: 1.45;
   color: var(--texto-suave);
 }
 
-.ayuda-columnas .flujo dt {
+/* Atajos: secciones en dos columnas que se reparten solas. */
+.atajos-ayuda {
+  columns: 2 380px;
+  column-gap: 32px;
+}
+
+.atajos-ayuda section {
+  display: inline-block;
+  width: 100%;
+  break-inside: avoid;
+}
+
+.combo-ayuda {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  white-space: nowrap;
+}
+
+.atajos-ayuda dl {
+  display: grid;
+  grid-template-columns: 196px 1fr;
+  gap: 8px 14px;
+  margin: 0 0 4px;
+  align-items: start;
+}
+
+.atajos-ayuda dt {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 3px 3px;
+  min-height: 20px;
+}
+
+.atajos-ayuda dd {
+  margin: 0;
+  padding-top: 2px;
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: var(--texto-suave);
+}
+
+.atajos-ayuda kbd {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 5px;
+  border: 1px solid var(--borde);
+  border-bottom-width: 2px;
+  border-radius: var(--radio-pequeno);
+  background: var(--superficie-3);
+  color: var(--texto);
   font-family: inherit;
-  font-size: 13px;
+  font-size: 11px;
   font-weight: 600;
+  line-height: 1;
+}
+
+.palabra-ayuda {
+  font-size: 12px;
+  color: var(--texto);
+}
+
+.mas-ayuda,
+.o-ayuda {
+  font-size: 11px;
+  color: var(--texto-tenue);
+}
+
+.o-ayuda {
+  margin: 0 3px;
 }
 
 /* ── Visor 3D: ventana del cuerpo ───────────────────────────────────────── */
