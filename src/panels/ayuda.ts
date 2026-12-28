@@ -8,7 +8,7 @@ import { botonIcono } from "../ui/iconos";
 
 /** Pasos del trabajo, en orden: [nombre, qué se hace]. */
 const FLUJO: [string, string][] = [
-  [traducible("Proyecto"), traducible("Uno por cliente, con su ficha (contacto, cita y notas) y su cuerpo.")],
+  [traducible("Proyecto"), traducible("Uno por cliente, con su ficha (contacto, notas y citas) y su cuerpo.")],
   [traducible("Ideas"), traducible("Lo que quiere el cliente: cada idea con su título, imágenes de referencia y textos.")],
   [traducible("Modelo"), traducible("Botón «Modelo» de la columna Modelo: altura, sexo, complexión, tono de piel y postura.")],
   [traducible("Zona"), traducible("Zona rápida, pincel de selección o lazo sobre el cuerpo.")],

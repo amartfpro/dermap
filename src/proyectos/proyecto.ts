@@ -15,6 +15,8 @@ import {
   type ModeloCuerpo,
   type FichaCliente,
   type BloqueIdea,
+  type Cita,
+  type ImagenGuardada,
   type Idea,
 } from "./modelo";
 import { escribirTextoSeguro, type SistemaArchivos } from "./sistema-archivos";
@@ -22,6 +24,8 @@ import { escribirTextoSeguro, type SistemaArchivos } from "./sistema-archivos";
 const ARCHIVO_PROYECTO = "proyecto.json";
 /** Carpeta de las imágenes de las ideas, dentro del proyecto. */
 export const CARPETA_IDEAS = "ideas";
+/** Carpeta de las fotos de las citas. */
+export const CARPETA_CITAS = "citas";
 /** Guardado automático: tras unos segundos sin cambios, y como mucho cada 2 minutos (RNF-11). */
 const ESPERA_GUARDADO_MS = 10_000;
 const MAXIMO_SIN_GUARDAR_MS = 120_000;
@@ -360,7 +364,7 @@ export class ProyectoAbierto extends EventTarget {
     this.cambioIdeas(false);
   }
 
-  /** Las imágenes se borran del disco al guardar (ver limpiarImagenesIdeas). */
+  /** Las imágenes se borran del disco al guardar (ver limpiarImagenes). */
   eliminarIdea(id: string): void {
     const i = this.ideas.findIndex((x) => x.id === id);
     if (i < 0) return;
@@ -404,6 +408,39 @@ export class ProyectoAbierto extends EventTarget {
     return bloque;
   }
 
+  // ── Citas (ficha del cliente) ───────────────────────────────────────────────────
+
+  get citas(): Cita[] {
+    return (this.datos.ficha.citas ??= []);
+  }
+
+  /**
+   * Imágenes ya escritas en citas/ que aún no están en la ficha guardada (el diálogo de la
+   * ficha no aplica los cambios hasta «Guardar»): la limpieza al guardar no las toca.
+   */
+  private imagenesPendientes = new Set<string>();
+
+  /** Guarda una foto en citas/ y la devuelve; se añade a la cita al guardar la ficha. */
+  async guardarImagenCita(archivo: Blob): Promise<ImagenGuardada> {
+    const { bytes, extension, ancho, alto } = await prepararImagen(archivo);
+    const id = nuevoId();
+    const nombre = `${id}.${extension}`;
+    const dir = `${this.carpeta}/${CARPETA_CITAS}`;
+    if (!(await this.fs.existe(dir))) await this.fs.crearCarpeta(dir);
+    this.imagenesPendientes.add(nombre);
+    await this.fs.escribirBinario(`${dir}/${nombre}`, bytes);
+    return { id, archivo: nombre, ancho, alto };
+  }
+
+  /** El diálogo se cerró: sus imágenes ya están en la ficha o se descartan al guardar. */
+  soltarImagenesPendientes(): void {
+    this.imagenesPendientes.clear();
+  }
+
+  rutaImagenCita(imagen: ImagenGuardada): string {
+    return `${this.carpeta}/${CARPETA_CITAS}/${imagen.archivo}`;
+  }
+
   /** Ruta de la imagen de un bloque, para leerla con el sistema de archivos. */
   rutaImagenIdea(bloque: Extract<BloqueIdea, { tipo: "imagen" }>): string {
     return `${this.carpeta}/${CARPETA_IDEAS}/${bloque.archivo}`;
@@ -437,17 +474,22 @@ export class ProyectoAbierto extends EventTarget {
     this.programarGuardado();
   }
 
-  /** Borra de ideas/ las imágenes que ya no usa ninguna idea (tras guardar proyecto.json). */
-  private async limpiarImagenesIdeas(): Promise<void> {
-    const dir = `${this.carpeta}/${CARPETA_IDEAS}`;
+  /** Borra las imágenes de ideas/ y citas/ que ya no usa nada (tras guardar proyecto.json). */
+  private async limpiarImagenes(): Promise<void> {
+    await this.limpiarCarpeta(CARPETA_IDEAS, new Set(this.ideas.flatMap((i) => i.bloques.flatMap((b) => (b.tipo === "imagen" ? [b.archivo] : [])))));
+    const citas = new Set([...this.citas.flatMap((c) => c.imagenes.map((i) => i.archivo)), ...this.imagenesPendientes]);
+    await this.limpiarCarpeta(CARPETA_CITAS, citas);
+  }
+
+  private async limpiarCarpeta(carpeta: string, usadas: Set<string>): Promise<void> {
+    const dir = `${this.carpeta}/${carpeta}`;
     if (!(await this.fs.existe(dir))) return;
-    const usadas = new Set(this.ideas.flatMap((i) => i.bloques.flatMap((b) => (b.tipo === "imagen" ? [b.archivo] : []))));
     for (const e of await this.fs.listar(dir)) {
       if (e.carpeta || usadas.has(e.nombre)) continue;
       try {
         await this.fs.borrar(`${dir}/${e.nombre}`);
       } catch (error) {
-        console.error("No se pudo borrar una imagen de ideas", error);
+        console.error("No se pudo borrar una imagen sin usar", dir, error);
       }
     }
   }
@@ -533,7 +575,7 @@ export class ProyectoAbierto extends EventTarget {
           // proyecto.json es pequeño: se reescribe en cada guardado (fecha de modificación incluida).
           this.datos.ficha.modificado = new Date().toISOString();
           await escribirTextoSeguro(this.fs, `${this.carpeta}/${ARCHIVO_PROYECTO}`, JSON.stringify(this.datos, null, 2));
-          await this.limpiarImagenesIdeas();
+          await this.limpiarImagenes();
           this.ultimoError = "";
           this.fijarEstado(this.repetirGuardado ? "pendiente" : "guardado");
         } catch (error) {
@@ -724,6 +766,13 @@ function migrar(datos: Proyecto): Proyecto {
   if (datos.modelo && "medidas" in datos.modelo) {
     const { medidas: _quitadas, ...modelo } = datos.modelo as Proyecto["modelo"] & { medidas?: unknown };
     datos = { ...datos, modelo };
+  }
+  // La ficha tenía una sola fecha de cita: pasa a ser la primera cita de la lista.
+  if (datos.ficha && "cita" in datos.ficha) {
+    const { cita, ...ficha } = datos.ficha as Proyecto["ficha"] & { cita?: string };
+    const citas = ficha.citas ?? [];
+    if (cita && !citas.some((c) => c.fecha === cita)) citas.push({ id: nuevoId(), fecha: cita, planeado: "", hecho: "", imagenes: [] });
+    datos = { ...datos, ficha: { ...ficha, citas } };
   }
   if (datos.version > VERSION_FORMATO)
     throw new Error(t("Este proyecto se guardó con una versión más reciente de Dermap. Actualiza la aplicación."));

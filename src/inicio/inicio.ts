@@ -1,3 +1,4 @@
+import { nuevoId } from "../lienzo/capa";
 import { abrirTutorial } from "../ui/tutorial";
 import { cambiarIdioma, IDIOMAS, idiomaActual, plural, t } from "../i18n";
 import { botonMenu } from "../ui/menu";
@@ -268,7 +269,7 @@ function pintarNuevo(): void {
   const cliente = campoTexto(t("Cliente"), "text", "");
   const telefono = campoTexto(t("Teléfono"), "tel", "");
   const correo = campoTexto(t("Correo"), "email", "");
-  const cita = campoTexto(t("Cita"), "date", "");
+  const cita = campoTexto(t("Primera cita"), "date", "");
   const tarjetaCliente = bloque(t("Proyecto"), rejilla(nombre.el, cliente.el, telefono.el, correo.el, cita.el));
 
   // Cuerpo
@@ -369,7 +370,7 @@ function pintarNuevo(): void {
     try {
       await crearProyectoCompleto(
         n,
-        { cliente: cliente.input.value.trim() || n, telefono: telefono.input.value.trim(), correo: correo.input.value.trim(), cita: cita.input.value },
+        { cliente: cliente.input.value.trim() || n, telefono: telefono.input.value.trim(), correo: correo.input.value.trim(), citas: cita.input.value ? [{ id: nuevoId(), fecha: cita.input.value, planeado: "", hecho: "", imagenes: [] }] : [] },
         {
           sexo,
           altura: altura.valor(),

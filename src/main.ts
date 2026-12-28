@@ -221,7 +221,7 @@ aplicarMinimos();
 const iconosBarra: [string, NombreIcono, string][] = [
   ["inicio", "inicio", traducible("Inicio: proyectos y nuevo proyecto")],
   ["ideas", "idea", traducible("Ideas del proyecto")],
-  ["ficha", "ficha", traducible("Ficha del cliente: datos, cita y notas")],
+  ["ficha", "ficha", traducible("Ficha del cliente: datos, notas y citas")],
   ["exportar-proyecto", "descargar", traducible("Exportar el proyecto a un archivo .dermap (copia de seguridad o para otro ordenador)")],
   ["tutorial", "tutorial", traducible("Guía")],
   ["ayuda", "ayuda", traducible("Flujo de trabajo y atajos de teclado (F1)")],

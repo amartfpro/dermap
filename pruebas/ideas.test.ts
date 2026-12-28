@@ -85,4 +85,37 @@ describe("ideas del proyecto", () => {
     expect(await fs.existe(`${p.carpeta}/ideas/usada.png`)).toBe(false);
     p.cerrar();
   });
+
+  it("las fotos de citas se conservan mientras la ficha está abierta y se limpian al soltarlas", async () => {
+    const fs = enMemoria();
+    const p = await ProyectoAbierto.crear(fs, "Ana");
+    // Foto escrita por el diálogo de la ficha, aún sin guardar en la ficha.
+    await fs.crearCarpeta(`${p.carpeta}/citas`);
+    await fs.escribirBinario(`${p.carpeta}/citas/pendiente.png`, new Uint8Array([1]));
+    (p as unknown as { imagenesPendientes: Set<string> }).imagenesPendientes.add("pendiente.png");
+    await p.guardar();
+    expect(await fs.existe(`${p.carpeta}/citas/pendiente.png`)).toBe(true);
+    // Se cancela la ficha: la foto ya no se usa y se borra al guardar.
+    p.soltarImagenesPendientes();
+    p.cambiarFicha({ notas: "x" });
+    await p.guardar();
+    expect(await fs.existe(`${p.carpeta}/citas/pendiente.png`)).toBe(false);
+    p.cerrar();
+  });
+
+  it("la antigua fecha de cita única pasa a ser la primera cita", async () => {
+    const fs = enMemoria();
+    const p = await ProyectoAbierto.crear(fs, "Ana");
+    const ruta = `${p.carpeta}/proyecto.json`;
+    await p.guardar();
+    const datos = JSON.parse(await fs.leerTexto(ruta));
+    delete datos.ficha.citas;
+    datos.ficha.cita = "2027-01-12";
+    await fs.escribirTexto(ruta, JSON.stringify(datos));
+    p.cerrar();
+    const r = await ProyectoAbierto.abrir(fs, p.carpeta);
+    expect(r.citas.map((c) => c.fecha)).toEqual(["2027-01-12"]);
+    expect("cita" in r.datos.ficha).toBe(false);
+    r.cerrar();
+  });
 });

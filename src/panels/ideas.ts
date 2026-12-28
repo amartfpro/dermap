@@ -6,6 +6,7 @@ import type { BloqueIdea, Idea } from "../proyectos/modelo";
 import type { ProyectoAbierto } from "../proyectos/proyecto";
 import { sistemaArchivos } from "../proyectos/sistema-archivos";
 import { botonIcono, icono } from "../ui/iconos";
+import { abrirVisor } from "../ui/visor";
 import { soloImagenes, tipoImagen, TIPOS_IMAGEN, zonaSoltar } from "../ui/zona-soltar";
 import { panelLienzoActual } from "./lienzo";
 
@@ -230,64 +231,11 @@ export class PanelIdeas implements IContentRenderer {
   private ampliar(bloque: BloqueIdea): void {
     const idea = this.abierta ? this.proyecto?.idea(this.abierta) : undefined;
     // Se pasa por todos los bloques de la idea, imágenes y textos (los vacíos no).
-    const imagenes = idea?.bloques.filter((b) => b.tipo === "imagen" || b.texto.trim()) ?? [bloque];
-    let i = Math.max(0, imagenes.findIndex((b) => b.id === bloque.id));
-
-    const fondo = document.createElement("div");
-    fondo.className = "fondo-modal visor-idea";
-    const img = document.createElement("img");
-    img.alt = "";
-    img.draggable = false;
-    const texto = document.createElement("div");
-    texto.className = "texto-visor";
-    const anterior = botonIcono("anterior", t("Anterior (←)"), () => mostrar(i - 1), { clase: "flecha-visor izquierda" });
-    const siguiente = botonIcono("desplegar", t("Siguiente (→)"), () => mostrar(i + 1), { clase: "flecha-visor derecha" });
-    const contador = document.createElement("div");
-    contador.className = "contador-visor";
-    const cerrarBoton = botonIcono("cerrar", t("Cerrar (Esc)"), () => cerrar(), { clase: "cerrar-visor" });
-    const varias = imagenes.length > 1;
-    fondo.append(img, texto, cerrarBoton);
-    if (varias) fondo.append(anterior, siguiente, contador);
-
-    let turno = 0;
-    const mostrar = (n: number) => {
-      if (n < 0 || n >= imagenes.length) return;
-      i = n;
-      const pedido = ++turno;
-      anterior.disabled = i === 0;
-      siguiente.disabled = i === imagenes.length - 1;
-      contador.textContent = `${i + 1} / ${imagenes.length}`;
-      const actual = imagenes[i];
-      img.hidden = actual.tipo !== "imagen";
-      texto.hidden = actual.tipo !== "texto";
-      if (actual.tipo === "texto") {
-        texto.textContent = actual.texto;
-        texto.scrollTop = 0;
-        img.removeAttribute("src");
-        return;
-      }
-      void this.url(actual).then((url) => {
-        if (pedido === turno && url) img.src = url;
-      });
-    };
-    const cerrar = () => {
-      fondo.remove();
-      window.removeEventListener("keydown", tecla, true);
-    };
-    const tecla = (e: KeyboardEvent) => {
-      if (e.key === "Escape") cerrar();
-      else if (e.key === "ArrowLeft") mostrar(i - 1);
-      else if (e.key === "ArrowRight") mostrar(i + 1);
-      else return;
-      e.preventDefault();
-      e.stopPropagation();
-    };
-    fondo.addEventListener("click", (e) => {
-      if (e.target === fondo) cerrar();
-    });
-    window.addEventListener("keydown", tecla, true);
-    mostrar(i);
-    document.body.append(fondo);
+    const bloques = idea?.bloques.filter((b) => b.tipo === "imagen" || b.texto.trim()) ?? [bloque];
+    abrirVisor(
+      bloques.map((b) => (b.tipo === "imagen" ? { tipo: "imagen", url: () => this.url(b) } : { tipo: "texto", texto: b.texto })),
+      bloques.findIndex((b) => b.id === bloque.id),
+    );
   }
 
   // ── Pintado ───────────────────────────────────────────────────────────────────

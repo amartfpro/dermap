@@ -178,6 +178,7 @@ input[type="text"],
 input[type="tel"],
 input[type="email"],
 input[type="date"],
+input[type="time"],
 input[type="number"],
 textarea {
   font: inherit;
@@ -296,6 +297,7 @@ input[type="text"],
 input[type="tel"],
 input[type="email"],
 input[type="date"],
+input[type="time"],
 input[type="number"] {
   height: var(--alto-control);
   padding: 0 8px;
@@ -4190,4 +4192,219 @@ body.arrastrando-fila * {
 
 .pie-tutorial [hidden] {
   display: none;
+}
+
+/* ── Ficha del cliente: pestañas y citas ─────────────────────────────────── */
+
+.modal-ficha {
+  max-height: calc(100vh - 48px);
+  transition: width 0.18s ease;
+}
+
+.modal-ficha.con-citas {
+  width: min(760px, calc(100vw - 32px));
+}
+
+.modal-ficha h2 {
+  margin-bottom: 0;
+}
+
+.pestanas-ficha {
+  display: flex;
+  gap: 2px;
+  border-bottom: 1px solid var(--borde-suave);
+  margin: 0 -2px;
+}
+
+.pestanas-ficha button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 12px;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  margin-bottom: -1px;
+  background: none;
+  color: var(--texto-suave);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.pestanas-ficha button:hover {
+  color: var(--texto);
+}
+
+.pestanas-ficha button.activa {
+  color: var(--texto);
+  border-bottom-color: var(--primario);
+}
+
+.contador-pestana:not(:empty) {
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 9px;
+  background: var(--primario-tinte);
+  color: var(--primario);
+  font-size: 11px;
+  font-weight: 650;
+  line-height: 18px;
+  text-align: center;
+}
+
+.cuerpo-ficha {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  margin: 0 -6px;
+  padding: 2px 6px;
+}
+
+.panel-ficha {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.panel-ficha[hidden] {
+  display: none;
+}
+
+.cabecera-citas {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.cabecera-citas .nota {
+  margin: 0;
+}
+
+.cabecera-citas .boton-texto.con-icono {
+  gap: 6px;
+  padding: 0 12px 0 9px;
+}
+
+.lista-citas {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.vacio-citas {
+  padding: 28px 20px;
+  border: 1px dashed var(--borde);
+  border-radius: var(--radio);
+  text-align: center;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--texto-suave);
+}
+
+.tarjeta-cita {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px;
+  border: 1px solid var(--borde-suave);
+  border-radius: var(--radio);
+  background: var(--superficie-2);
+}
+
+.tarjeta-cita:focus-within {
+  border-color: var(--borde);
+}
+
+.cabecera-cita {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.cabecera-cita > .boton-texto.solo-icono {
+  margin-left: auto;
+  background: transparent;
+  border-color: transparent;
+  color: var(--texto-suave);
+}
+
+.cabecera-cita > .boton-texto.solo-icono:hover {
+  background: var(--superficie-4);
+  color: var(--texto);
+}
+
+.cuando-cita {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.cuando-cita input[type="date"] {
+  width: 150px;
+}
+
+.cuando-cita input[type="time"] {
+  width: 116px;
+}
+
+.estado-cita {
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+  background: var(--superficie-4);
+  color: var(--texto-suave);
+}
+
+.estado-cita.hoy,
+.estado-cita.proxima {
+  background: var(--primario-tinte);
+  color: var(--primario);
+}
+
+.fecha-larga {
+  font-size: 12px;
+  color: var(--texto-tenue);
+}
+
+.fecha-larga::first-letter {
+  text-transform: uppercase;
+}
+
+.notas-cita {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.notas-cita textarea {
+  resize: vertical;
+  min-height: 64px;
+}
+
+.fotos-cita {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(84px, 1fr));
+  gap: 6px;
+}
+
+.foto-cita img {
+  cursor: zoom-in;
+}
+
+.zona-cita {
+  grid-column: span 2;
+  min-height: 84px;
+  aspect-ratio: auto;
+}
+
+.fotos-cita .zona-cita:first-child {
+  grid-column: 1 / -1;
+  min-height: 0;
 }

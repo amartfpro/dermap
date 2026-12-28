@@ -43,11 +43,31 @@ export interface FichaCliente {
   cliente: string;
   telefono?: string;
   correo?: string;
-  /** Fecha de la cita (AAAA-MM-DD), si la hay. */
-  cita?: string;
   notas: string;
+  /** Citas con el cliente (opcional en proyectos anteriores; la antigua «cita» única se migra). */
+  citas?: Cita[];
   creado: string; // ISO 8601
   modificado: string;
+}
+
+/** Una cita con el cliente: cuándo, qué se planeó, qué se hizo y fotos. */
+export interface Cita {
+  id: string;
+  /** AAAA-MM-DD */
+  fecha: string;
+  /** HH:MM, opcional */
+  hora?: string;
+  planeado: string;
+  hecho: string;
+  imagenes: ImagenGuardada[];
+}
+
+/** Imagen guardada en una carpeta del proyecto (`archivo` es su nombre dentro de ella). */
+export interface ImagenGuardada {
+  id: string;
+  archivo: string;
+  ancho: number;
+  alto: number;
 }
 
 /** Cuerpo del proyecto (RF-12, RF-14): uno por proyecto, compartido por todos sus lienzos. */

@@ -53,7 +53,9 @@ La bombilla de la barra superior muestra u oculta la columna Ideas.
    `Documentos/Dermap/`) con su portada. **Nuevo proyecto** pide la ficha del cliente y su
    cuerpo (sexo, altura, complexión, musculatura, y tono de piel)
    antes de entrar. El botón de la casa (arriba a la izquierda) guarda y vuelve al inicio.
-   **Ficha del cliente** (arriba) guarda nombre, contacto, fecha de la cita y notas.
+   **Ficha del cliente** (arriba) tiene dos pestañas: **Datos** (nombre, contacto, notas y el
+   tamaño de cada diseño) y **Citas**: cada cita con su fecha y hora, qué se planeó, qué se hizo
+   y fotos (soltar, elegir o pegar con Ctrl+V; clic para verlas a pantalla completa).
    **Exportar .dermap** guarda el proyecto entero en un archivo (copia de seguridad o para otro
    ordenador) y **Abrir archivo .dermap…** lo abre como proyecto nuevo (con la aplicación
    instalada, también basta con hacer doble clic en el archivo).
@@ -163,8 +165,9 @@ src-tauri/             configuración de Tauri y permisos
 
 ```text
 Documentos/Dermap/<Proyecto>/
-  proyecto.json                 ficha, modelo, árbol (carpetas, orden, visibilidad) e ideas
-  ideas/<id>.<png|jpg|webp>     imágenes de las ideas (las muy grandes se reducen a 2560 px)
+  proyecto.json                 ficha (con las citas), modelo, árbol (carpetas, orden, visibilidad) e ideas
+  ideas/<id>.<png|jpg|webp>     imágenes de las ideas
+  citas/<id>.<png|jpg|webp>     fotos de las citas (las muy grandes se reducen a 2560 px)
   <lienzo>_<id>.lienzo/
     lienzo.json                 tamaño, capas y ajustes
     zona.bin                    zona del cuerpo y aplanado
