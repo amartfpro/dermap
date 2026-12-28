@@ -38,7 +38,7 @@ const PASOS_INICIO: Paso[] = [
   },
   {
     titulo: traducible("Y ahora, la vista de trabajo"),
-    texto: traducible("Abre o crea un proyecto y vuelve a pulsar «Tutorial» (en la barra superior) para recorrer las columnas y herramientas."),
+    texto: traducible("Abre o crea un proyecto y vuelve a pulsar «Guía» (la brújula de arriba) para recorrer las columnas y herramientas."),
   },
 ];
 

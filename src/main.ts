@@ -223,7 +223,7 @@ const iconosBarra: [string, NombreIcono, string][] = [
   ["ideas", "idea", traducible("Ideas del proyecto")],
   ["ficha", "ficha", traducible("Ficha del cliente: datos, cita y notas")],
   ["exportar-proyecto", "descargar", traducible("Exportar el proyecto a un archivo .dermap (copia de seguridad o para otro ordenador)")],
-  ["tutorial", "tutorial", traducible("Tutorial: recorre la aplicación paso a paso")],
+  ["tutorial", "tutorial", traducible("Guía")],
   ["ayuda", "ayuda", traducible("Flujo de trabajo y atajos de teclado (F1)")],
   ["restablecer", "distribucion", traducible("Restablecer la distribución de paneles")],
   ["presentar", "presentar", traducible("Presentar al cliente a pantalla completa (F5)")],

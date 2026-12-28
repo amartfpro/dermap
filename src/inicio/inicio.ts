@@ -114,7 +114,7 @@ async function pintarRecientes(): Promise<void> {
     })),
   );
   idioma.classList.add("fantasma", "idioma-inicio");
-  const tutorial = botonIcono("tutorial", t("Tutorial: recorre la aplicación paso a paso"), () => abrirTutorial());
+  const tutorial = botonIcono("tutorial", t("Guía"), () => abrirTutorial());
   tutorial.classList.add("fantasma");
   const derecha = document.createElement("div");
   derecha.className = "inicio-cabecera-derecha";

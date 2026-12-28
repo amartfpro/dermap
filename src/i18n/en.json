@@ -677,7 +677,6 @@
   "Dermap · inicio": "Dermap · home",
   "y {n} más": "and {n} more",
   "Tutorial": "Tutorial",
-  "Tutorial: recorre la aplicación paso a paso": "Tutorial: a step-by-step tour of the app",
   "Ver el tutorial paso a paso": "See the step-by-step tutorial",
   "Bienvenido a Dermap": "Welcome to Dermap",
   "Este recorrido te enseña dónde está cada cosa. Usa las flechas ← → o los botones para avanzar, y Esc para salir cuando quieras.": "This tour shows you where everything is. Use the ← → arrows or the buttons to move on, and Esc to leave at any time.",
@@ -686,7 +685,6 @@
   "Tus proyectos": "Your projects",
   "Cada tarjeta es un proyecto, con la portada de su último lienzo. Púlsala para abrirlo; al pasar el ratón puedes exportarlo o eliminarlo. Arriba puedes buscar por proyecto o cliente.": "Each card is a project, with its latest canvas as the cover. Click it to open it; hover to export or delete it. You can search by project or client at the top.",
   "Y ahora, la vista de trabajo": "Now, the workspace",
-  "Abre o crea un proyecto y vuelve a pulsar «Tutorial» (en la barra superior) para recorrer las columnas y herramientas.": "Open or create a project and click “Tutorial” again (in the top bar) to tour the columns and tools.",
   "La vista de trabajo": "The workspace",
   "Aquí se planifica el tatuaje: de la idea al stencil, de izquierda a derecha. Usa ← → o los botones para avanzar, y Esc para salir.": "This is where the tattoo is planned: from idea to stencil, left to right. Use ← → or the buttons to move on, and Esc to leave.",
   "Proyecto abierto": "Open project",
@@ -724,5 +722,7 @@
   "Siguiente": "Next",
   "Terminar": "Finish",
   "Salir del tutorial (Esc)": "Leave the tutorial (Esc)",
-  "Paso {n} de {total}": "Step {n} of {total}"
+  "Paso {n} de {total}": "Step {n} of {total}",
+  "Guía": "Guide",
+  "Abre o crea un proyecto y vuelve a pulsar «Guía» (la brújula de arriba) para recorrer las columnas y herramientas.": "Open or create a project and click “Guide” again (the compass at the top) to tour the columns and tools."
 }
