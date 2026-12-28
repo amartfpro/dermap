@@ -333,9 +333,9 @@ function guardarFicha(
   app.dispatchEvent(new Event("proyecto"));
 }
 
-/** Las más recientes (o próximas) arriba. */
+/** Por orden de fecha (y hora): la primera cita arriba, la última abajo. Sin hora, al final del día. */
 function ordenar(citas: Cita[]): Cita[] {
-  return citas.sort((a, b) => `${b.fecha}T${b.hora ?? "99:99"}`.localeCompare(`${a.fecha}T${a.hora ?? "99:99"}`));
+  return citas.sort((a, b) => `${a.fecha}T${a.hora ?? "99:99"}`.localeCompare(`${b.fecha}T${b.hora ?? "99:99"}`));
 }
 
 function hoy(): string {
@@ -366,7 +366,7 @@ function estadoCita(cita: Cita): { texto: string; clase: string } {
 function resumen(citas: Cita[]): string {
   if (!citas.length) return "";
   const h = hoy();
-  const proxima = [...citas].reverse().find((c) => c.fecha >= h);
+  const proxima = ordenar([...citas]).find((c) => c.fecha >= h);
   const total = plural(citas.length, "{n} cita", "{n} citas");
   return proxima ? `${total} · ${t("próxima: {fecha}", { fecha: fechaLarga(proxima.fecha) })}` : total;
 }
