@@ -4578,8 +4578,12 @@ body.arrastrando-fila * {
   display: flex;
   flex-direction: column;
   gap: 2px;
-  padding-right: 2px;
-  scrollbar-width: thin;
+  /* Sin barra de desplazamiento: se entiende que la columna se desliza. */
+  scrollbar-width: none;
+}
+
+.columna-reloj::-webkit-scrollbar {
+  display: none;
 }
 
 .columna-reloj button {
