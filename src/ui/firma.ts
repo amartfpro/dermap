@@ -8,7 +8,8 @@ export function firma(): HTMLElement {
   const el = document.createElement("button");
   el.type = "button";
   el.className = "firma";
-  el.title = t("Sobre {nombre}", { nombre: AUTOR.nombre });
+  // Sin tooltip: el nombre accesible basta (los lectores de pantalla lo anuncian).
+  el.setAttribute("aria-label", t("Sobre {nombre}", { nombre: AUTOR.nombre }));
   const img = document.createElement("img");
   img.src = urlAutor;
   img.alt = AUTOR.nombre;
