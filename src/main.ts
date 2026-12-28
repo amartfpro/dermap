@@ -219,14 +219,14 @@ aplicarMinimos();
 // Textos de la barra superior y selector de idioma (RNF-14).
 // Barra superior: solo iconos con tooltip (como Illustrator).
 const iconosBarra: [string, NombreIcono, string][] = [
-  ["inicio", "inicio", traducible("Inicio: proyectos y nuevo proyecto")],
-  ["ideas", "idea", traducible("Ideas del proyecto")],
-  ["ficha", "ficha", traducible("Ficha del cliente: datos, notas y citas")],
-  ["exportar-proyecto", "descargar", traducible("Exportar el proyecto a un archivo .dermap (copia de seguridad o para otro ordenador)")],
+  ["inicio", "inicio", traducible("Inicio")],
+  ["ideas", "idea", traducible("Ideas")],
+  ["ficha", "ficha", traducible("Ficha")],
   ["tutorial", "tutorial", traducible("Guía")],
-  ["ayuda", "ayuda", traducible("Flujo de trabajo y atajos de teclado (F1)")],
-  ["restablecer", "distribucion", traducible("Restablecer la distribución de paneles")],
-  ["presentar", "presentar", traducible("Presentar al cliente a pantalla completa (F5)")],
+  ["ayuda", "ayuda", traducible("Controles")],
+  ["restablecer", "distribucion", traducible("Restablecer layout")],
+  ["exportar-proyecto", "descargar", traducible("Exportar proyecto")],
+  ["presentar", "presentar", traducible("Presentar")],
 ];
 for (const [id, nombre, titulo] of iconosBarra) {
   const b = document.getElementById(id)!;
@@ -290,7 +290,7 @@ document.getElementById("inicio")!.addEventListener("click", () => void volverAl
 // El logo también lleva al inicio.
 const marcaInicio = document.getElementById("marca-inicio")!;
 marcaInicio.addEventListener("click", () => void volverAlInicio());
-marcaInicio.title = t("Inicio: proyectos y nuevo proyecto");
+marcaInicio.title = t("Inicio");
 marcaInicio.setAttribute("aria-label", t("Dermap · inicio"));
 document.getElementById("exportar-proyecto")!.addEventListener("click", () => void exportarProyecto().catch((e) => void avisar(String(e))));
 

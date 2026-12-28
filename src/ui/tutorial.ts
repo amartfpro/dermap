@@ -55,7 +55,7 @@ const PASOS_TRABAJO: Paso[] = [
   {
     objetivo: uno(".barra .grupo-barra"),
     titulo: traducible("Barra de herramientas"),
-    texto: traducible("Inicio, mostrar u ocultar las ideas, ficha del cliente (contacto, notas y citas con fotos), exportar el proyecto a .dermap, idioma, ayuda con los atajos y restablecer la distribución de las columnas."),
+    texto: traducible("Por tipo de acción: inicio, ideas y ficha del cliente; después idioma, esta guía, los controles (atajos de teclado) y restablecer la distribución de las columnas; y al final, exportar el proyecto a .dermap y presentar."),
   },
   {
     objetivo: uno("#ficha"),

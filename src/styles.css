@@ -2473,6 +2473,14 @@ button.inicio-marca {
   background: var(--borde);
 }
 
+.grupo-barra .separador-barra {
+  margin: 0 8px;
+}
+
+.grupo-barra #presentar {
+  margin-left: 4px;
+}
+
 /* Campo compacto con deslizador desplegable */
 .campo-deslizante {
   display: inline-flex;
