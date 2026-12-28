@@ -1,3 +1,4 @@
+import { abrirTutorial } from "../ui/tutorial";
 import { cambiarIdioma, IDIOMAS, idiomaActual, plural, t } from "../i18n";
 import { botonMenu } from "../ui/menu";
 import { app } from "../estado";
@@ -16,7 +17,7 @@ import {
 import type { ResumenProyecto } from "../proyectos/proyecto";
 import { sistemaArchivos } from "../proyectos/sistema-archivos";
 import { TONOS } from "../panels/cuerpo";
-import { icono } from "../ui/iconos";
+import { botonIcono, icono } from "../ui/iconos";
 import { firma } from "../ui/firma";
 import { botonColorLibre } from "../ui/selector-color";
 
@@ -61,23 +62,22 @@ function marco(contenido: HTMLElement, vista: "recientes" | "nuevo" = "recientes
   for (const u of urls.splice(0)) URL.revokeObjectURL(u);
   const lateral = document.createElement("aside");
   lateral.className = "inicio-lateral";
-  const marca = document.createElement("div");
+  // El logo lleva a la lista de proyectos (como en la vista de trabajo).
+  const marca = document.createElement("button");
+  marca.type = "button";
   marca.className = "marca inicio-marca";
   marca.textContent = "Dermap";
-  const lema = document.createElement("p");
-  lema.className = "inicio-lema";
-  lema.textContent = t("Planifica tus proyectos sobre la piel.");
+  marca.title = t("Proyectos");
+  marca.addEventListener("click", () => mostrarInicio("recientes"));
   const nuevo = boton("mas", t("Nuevo proyecto"), () => mostrarInicio("nuevo"), "primario grande");
   const importar = boton("abrir", t("Abrir archivo .dermap…"), () => void importar_(), "grande");
-  const recientes = boton("capas", t("Proyectos"), () => mostrarInicio("recientes"), "grande" + (vista === "recientes" ? " activo" : ""));
   const nav = document.createElement("nav");
   nav.className = "inicio-nav";
-  const tutorial = boton("tutorial", t("Tutorial"), () => void import("../ui/tutorial").then((m) => m.abrirTutorial()), "grande fantasma tutorial-inicio");
-  nav.append(nuevo, recientes, importar, tutorial);
+  nav.append(nuevo, importar);
   const pie = document.createElement("div");
   pie.className = "inicio-pie";
   pie.append(firma());
-  lateral.append(marca, lema, nav, pie);
+  lateral.append(marca, nav, pie);
   const principal = document.createElement("main");
   principal.className = "inicio-principal" + (vista === "nuevo" ? " centrado" : "");
   principal.append(contenido);
@@ -114,9 +114,11 @@ async function pintarRecientes(): Promise<void> {
     })),
   );
   idioma.classList.add("fantasma", "idioma-inicio");
+  const tutorial = botonIcono("tutorial", t("Tutorial: recorre la aplicación paso a paso"), () => abrirTutorial());
+  tutorial.classList.add("fantasma");
   const derecha = document.createElement("div");
   derecha.className = "inicio-cabecera-derecha";
-  derecha.append(buscar, idioma);
+  derecha.append(buscar, tutorial, idioma);
   cabecera.append(titulo, derecha);
   const rejilla = document.createElement("div");
   rejilla.className = "inicio-rejilla";

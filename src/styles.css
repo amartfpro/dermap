@@ -1748,11 +1748,10 @@ body.en-inicio > #espacio {
   height: 28px;
 }
 
-.inicio-lema {
-  margin: 2px 0 26px;
-  font-size: 13px;
-  font-weight: 400;
-  color: var(--texto-suave);
+/* Sin lema debajo: el aire lo da el logo. */
+button.inicio-marca {
+  align-self: flex-start;
+  margin-bottom: 26px;
 }
 
 .inicio-nav {
@@ -4187,10 +4186,6 @@ body.arrastrando-fila * {
 .acciones-ayuda .boton-texto.con-icono {
   gap: 6px;
   padding: 0 10px 0 8px;
-}
-
-.inicio-nav .tutorial-inicio {
-  margin-top: 6px;
 }
 
 .pie-tutorial [hidden] {
