@@ -173,7 +173,8 @@ export class Lienzo extends EventTarget {
     x.beginPath();
     x.rect(previa.x0, previa.y0, ancho, alto);
     x.clip();
-    x.fillStyle = this.tonoPiel;
+    // Fondo blanco: en el 3D esta textura se multiplica sobre la piel (que ya tiene su textura).
+    x.fillStyle = "#ffffff";
     x.fillRect(previa.x0, previa.y0, ancho, alto);
     if (this.cuadricula) this.pintarCuadricula(x, s, "rgba(60, 40, 30, 0.22)", "rgba(60, 40, 30, 0.4)", previa);
     // La tinta se multiplica con la piel: aproximación a la tinta bajo la piel (RF-45).

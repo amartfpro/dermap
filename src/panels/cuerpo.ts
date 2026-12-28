@@ -2,7 +2,7 @@ import { t } from "../i18n";
 import { botonIcono } from "../ui/iconos";
 import { botonColorLibre } from "../ui/selector-color";
 import { app } from "../estado";
-import { ALTURA_MAXIMA, ALTURA_MINIMA, COMPLEXION_INICIAL } from "../modelos/formas";
+import { ALTURA_MAXIMA, ALTURA_MINIMA, COMPLEXION_INICIAL, MEDIDAS, type Medida } from "../modelos/formas";
 import { asegurarProyecto } from "../proyectos/gestor";
 import type { ModeloCuerpo } from "../proyectos/modelo";
 import { LIMITES_POSE, mismaPose, POSE_EN_T, POSE_NATURAL, POSE_RECTA, poseDe, type Pose } from "../modelos/pose";
@@ -30,6 +30,7 @@ export class PanelCuerpo {
   private botonesPostura: [HTMLButtonElement, Pose][] = [];
   private deslizadoresPose: Partial<Record<keyof Pose, HTMLInputElement>> = {};
   private valoresPose: Partial<Record<keyof Pose, HTMLElement>> = {};
+  private deslizadoresMedida: Partial<Record<Medida, HTMLInputElement>> = {};
 
 
   constructor() {
@@ -60,7 +61,7 @@ export class PanelCuerpo {
       this.cambiar({ altura: v });
     });
 
-    // Hombre o mujer (formas de MakeHuman al 100 %, sin mezclas).
+    // Hombre o mujer (la forma de mujer de Reom al 100 % o nada, sin mezclas).
     this.sexo = document.createElement("div");
     this.sexo.className = "segmentado sexo";
     for (const [valor, texto] of [
@@ -113,6 +114,9 @@ export class PanelCuerpo {
     nota.className = "nota";
     nota.textContent =
       t("El modelo es una aproximación para ver el diseño en proporción. La medida del stencil es siempre la del lienzo, en centímetros.");
+    const creditos = document.createElement("p");
+    creditos.className = "nota creditos-modelo";
+    creditos.textContent = t("Cuerpo: Reom (CharMorph), malla de ComplexAce, formas y texturas de Hope, licencia CC BY.");
 
     // Postura (RF-13): para ver el diseño en una postura natural y para seleccionar mejor las
     // zonas. No se guarda ni cambia los lienzos (se aplanan siempre en la postura base).
@@ -220,6 +224,32 @@ export class PanelCuerpo {
       fila(t("Cabeza"), "cabeza", "cabeza", t("giro a la derecha"), t("giro a la izquierda")),
     );
 
+    // Medidas del cliente: por zonas, plegadas. 0 = la del cuerpo base; doble clic la devuelve a 0.
+    const medidas = document.createElement("div");
+    medidas.className = "medidas-cuerpo";
+    for (const grupo of Object.values(MEDIDAS)) {
+      const bloque = document.createElement("details");
+      bloque.className = "grupo-medidas";
+      const resumen = document.createElement("summary");
+      resumen.textContent = t(grupo.titulo);
+      bloque.append(resumen);
+      for (const [clave, nombre] of Object.entries(grupo.medidas) as [Medida, string][]) {
+        const r = rango(-100, 100, 1);
+        r.addEventListener("input", () => this.cambiarMedida(clave, Number(r.value) / 100));
+        r.addEventListener("dblclick", () => {
+          r.value = "0";
+          this.cambiarMedida(clave, 0);
+        });
+        r.title = t("Doble clic: medida del cuerpo base");
+        this.deslizadoresMedida[clave] = r;
+        const fila = document.createElement("label");
+        fila.className = "fila-medida";
+        fila.append(Object.assign(document.createElement("span"), { textContent: t(nombre) }), r);
+        bloque.append(fila);
+      }
+      medidas.append(bloque);
+    }
+
     // Cabecera fija; los ajustes, debajo, con su propio scroll.
     const contenido = document.createElement("div");
     contenido.className = "ventana-contenido";
@@ -228,9 +258,11 @@ export class PanelCuerpo {
       campo(t("Sexo"), this.sexo),
       campo(t("Complexión"), extremos(t("Delgada"), this.peso, t("Robusta"))),
       campo(t("Musculatura"), extremos(t("Poca"), this.musculatura, t("Mucha"))),
+      campo(t("Medidas"), medidas, "div"),
       campo(t("Tono de piel"), tonos),
       nota,
       campo(t("Postura"), postura),
+      creditos,
     );
     this.element.append(cabecera, contenido);
     this.sincronizar();
@@ -273,6 +305,13 @@ export class PanelCuerpo {
     }
   }
 
+  private cambiarMedida(clave: Medida, valor: number): void {
+    const actuales = app.proyecto?.datos.modelo.medidas ?? {};
+    const medidas = { ...actuales, [clave]: valor };
+    if (!valor) delete medidas[clave];
+    this.cambiar({ medidas });
+  }
+
   private marcarSexo(valor: number): void {
     for (const b of this.sexo.querySelectorAll<HTMLElement>("button")) b.classList.toggle("activo", Number(b.dataset.valor) === valor);
   }
@@ -290,6 +329,8 @@ export class PanelCuerpo {
     this.marcarSexo((m?.sexo ?? 0) >= 0.5 ? 1 : 0);
     this.peso.value = String(Math.round((m?.complexion ?? COMPLEXION_INICIAL.peso) * 100));
     this.musculatura.value = String(Math.round((m?.musculatura ?? COMPLEXION_INICIAL.musculatura) * 100));
+    for (const [k, r] of Object.entries(this.deslizadoresMedida) as [Medida, HTMLInputElement][])
+      r.value = String(Math.round((m?.medidas?.[k] ?? 0) * 100));
     const tono = m?.tonoPiel ?? "#d8a98a";
     for (const b of this.muestras) b.classList.toggle("activo", b.title === tono);
     this.color.refrescar();
@@ -320,8 +361,9 @@ function rango(min: number, max: number, paso: number): HTMLInputElement {
   return r;
 }
 
-function campo(nombre: string, control: HTMLElement): HTMLElement {
-  const fila = document.createElement("label");
+function campo(nombre: string, control: HTMLElement, etiqueta: "label" | "div" = "label"): HTMLElement {
+  // Con varios controles dentro (como las medidas), un <div>: una <label> mandaría los clics al primero.
+  const fila = document.createElement(etiqueta);
   fila.className = "campo-cuerpo";
   const t = document.createElement("span");
   t.textContent = nombre;

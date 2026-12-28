@@ -3,21 +3,25 @@ import { bordesDe, corteExtraHasta, corteManual, corteSugerido, verticeMasCercan
 import { medirDeformacion } from "../src/geometria/metricas";
 import { longitud, seleccionarPorEje, submalla, suavizarSeleccion } from "../src/geometria/seleccion";
 import { ejeDelBrazo } from "../src/modelos/cuerpo";
+import { pesoEnHuesos } from "../src/modelos/esqueleto";
 import { aplanadorReal, cuerpoBase } from "./utilidades";
 
 const cuerpo = cuerpoBase();
 const eje = ejeDelBrazo(cuerpo, "l");
-const manga = () => seleccionarPorEje(cuerpo, eje, 4, longitud(eje) - 2, 8);
+// Como las zonas rápidas: la piel de los huesos del brazo, entre el hombro y la muñeca.
+const pesoBrazo = pesoEnHuesos(["upperarm01.L", "upperarm02.L", "lowerarm01.L", "lowerarm02.L", "wrist.L"]);
+const delBrazo = (v: number) => pesoBrazo[v] >= 0.5;
+const manga = () => seleccionarPorEje(cuerpo, eje, 4, longitud(eje) - 2, Infinity, delBrazo);
 
 describe("cuerpo base", () => {
-  it("mide 166,6 cm con los pies en el suelo", () => {
+  it("mide 182,2 cm con los pies en el suelo", () => {
     let min = Infinity, max = -Infinity;
     for (let i = 1; i < cuerpo.vertices.length; i += 3) {
       min = Math.min(min, cuerpo.vertices[i]);
       max = Math.max(max, cuerpo.vertices[i]);
     }
     expect(min).toBeCloseTo(0, 5);
-    expect(max).toBeCloseTo(166.6, 0);
+    expect(max).toBeCloseTo(182.2, 0);
   });
 });
 
@@ -87,19 +91,21 @@ describe("corte manual (RF-22, RF-24)", () => {
 
 describe("aplanado (WebAssembly)", () => {
   it("un antebrazo se aplana rápido, sin solapes y con poca deformación (P1)", async () => {
-    const sel = seleccionarPorEje(cuerpo, eje, longitud(eje.slice(0, 2)) + 3, longitud(eje) - 2, 7);
+    const sel = seleccionarPorEje(cuerpo, eje, longitud(eje.slice(0, 2)) + 3, longitud(eje) - 2, Infinity, delBrazo);
     const t0 = performance.now();
     const a = (await aplanadorReal()).aplanar(sel.malla, { direccionExterna: [0, 1, 0] });
     expect(performance.now() - t0).toBeLessThan(5000);
     expect(a.tipo).toBe("manga");
     expect(a.volteados).toBe(0);
+    // El antebrazo de Reom tiene relieve muscular: no es un tubo liso y se deforma algo más que
+    // el de MakeHuman al aplanarlo (p95 ≈ 7,5 %).
     const d = medirDeformacion(sel.malla, a);
-    expect(d.areaDentroDel2).toBeGreaterThan(80);
+    expect(d.p95).toBeLessThan(0.1);
   });
 
   it("los cortes extra se devuelven tras el principal, separados por -1", async () => {
     const m = manga().malla;
-    const extra = corteExtraHasta(m, verticeMasCercano(m, eje[1]));
+    const extra = corteExtraHasta(m, verticeMasCercano(m, [eje[1][0], eje[1][1] + 5, eje[1][2]]));
     const a = (await aplanadorReal()).aplanar(m, { direccionExterna: [0, 1, 0], cortesExtra: [extra] });
     const separadores = Array.from(a.corte).filter((v) => v === -1).length;
     expect(separadores).toBe(1);

@@ -1,7 +1,7 @@
 import type { Malla } from "./aplanador";
 
 /**
- * Simetría izquierda–derecha del cuerpo base (la malla de MakeHuman es simétrica respecto
+ * Simetría izquierda–derecha del cuerpo base (la malla es simétrica respecto
  * al plano x = 0). Sirve para llevar un diseño a la zona simétrica en espejo.
  */
 export interface Simetria {

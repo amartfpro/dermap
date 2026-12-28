@@ -18,6 +18,7 @@ import {
   type Cita,
   type ImagenGuardada,
   type Idea,
+  VERSION_MALLA,
 } from "./modelo";
 import { escribirTextoSeguro, type SistemaArchivos } from "./sistema-archivos";
 
@@ -117,7 +118,7 @@ export class ProyectoAbierto extends EventTarget {
       id: nuevoId(),
       nombre,
       ficha: { cliente: nombre, notas: "", creado: ahora, modificado: ahora },
-      modelo: { altura: 170, complexion: 0.5, sexo: 0.5, musculatura: 0.5, tonoPiel: "#d8a98a", versionMalla: "makehuman-base-1" },
+      modelo: { altura: 170, complexion: 0.4, sexo: 0, musculatura: 0.4, tonoPiel: "#d8a98a", versionMalla: VERSION_MALLA },
       arbol: [],
     };
     await fs.crearCarpeta(carpeta);
@@ -229,6 +230,9 @@ export class ProyectoAbierto extends EventTarget {
     copia.cuadricula = origen.cuadricula;
     copia.tonoPiel = origen.tonoPiel;
     copia.actualizarFantasma();
+    // La copia de un lienzo del cuerpo anterior tampoco encaja en el nuevo.
+    const antiguos = this.datos.modelo.lienzosAntiguos;
+    if (antiguos?.includes(origen.id)) antiguos.push(copia.id);
     const nodo: NodoLienzo = {
       tipo: "lienzo",
       id: copia.id,
@@ -773,6 +777,17 @@ function migrar(datos: Proyecto): Proyecto {
     const citas = ficha.citas ?? [];
     if (cita && !citas.some((c) => c.fecha === cita)) citas.push({ id: nuevoId(), fecha: cita, planeado: "", hecho: "", imagenes: [] });
     datos = { ...datos, ficha: { ...ficha, citas } };
+  }
+  // Cuerpo anterior (MakeHuman): los lienzos ya mapeados no encajan en el cuerpo nuevo. Se
+  // conservan (con sus dibujos) pero no se colocan en el 3D.
+  if (datos.modelo && datos.modelo.versionMalla !== VERSION_MALLA) {
+    const ids: string[] = [];
+    const recorrer = (lista: NodoArbol[]) => lista.forEach((n) => (n.tipo === "carpeta" ? recorrer(n.hijos) : ids.push(n.id)));
+    recorrer(datos.arbol ?? []);
+    datos = {
+      ...datos,
+      modelo: { ...datos.modelo, versionMalla: VERSION_MALLA, lienzosAntiguos: [...(datos.modelo.lienzosAntiguos ?? []), ...ids], sexo: (datos.modelo.sexo ?? 0) >= 0.5 ? 1 : 0 },
+    };
   }
   if (datos.version > VERSION_FORMATO)
     throw new Error(t("Este proyecto se guardó con una versión más reciente de Dermap. Actualiza la aplicación."));

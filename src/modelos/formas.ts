@@ -1,8 +1,9 @@
-import type { Cuerpo } from "./cuerpo";
+import { traducible } from "../i18n";
+import { calcularArticulaciones, type Cuerpo } from "./cuerpo";
 
 /**
- * Complexión del cuerpo del proyecto (RF-12). Los valores van de 0 a 1 como los macros de
- * MakeHuman (0,5 = término medio); la altura es la real en centímetros.
+ * Complexión del cuerpo del proyecto (RF-12): sexo, musculatura y peso de 0 a 1 (0,5 = término
+ * medio), la altura real en centímetros y medidas de −1 a 1 (0 = la del cuerpo base).
  */
 export interface Complexion {
   /** 0 = mujer, 1 = hombre. */
@@ -11,9 +12,33 @@ export interface Complexion {
   /** Peso / volumen: 0 = delgada, 1 = robusta. */
   peso: number;
   altura: number;
+  medidas?: Partial<Record<Medida, number>>;
 }
 
-export const COMPLEXION_INICIAL: Complexion = { sexo: 0.5, musculatura: 0.5, peso: 0.5, altura: 170 };
+export const COMPLEXION_INICIAL: Complexion = { sexo: 0, musculatura: 0.4, peso: 0.4, altura: 165 };
+
+/** Medidas que se pueden ajustar al cliente, por zonas (cada una es una forma de Reom). */
+export const MEDIDAS = {
+  torso: {
+    titulo: traducible("Torso"),
+    medidas: { pecho: traducible("Pecho"), hombros: traducible("Hombros"), espalda: traducible("Espalda"), trapecio: traducible("Trapecio"), costillas: traducible("Costillas"), cadera: traducible("Cadera"), gluteos: traducible("Glúteos") },
+  },
+  brazos: {
+    titulo: traducible("Brazos"),
+    medidas: { biceps: traducible("Bíceps"), triceps: traducible("Tríceps"), antebrazo: traducible("Antebrazo"), manos: traducible("Manos") },
+  },
+  piernas: {
+    titulo: traducible("Piernas"),
+    medidas: { muslos: traducible("Muslos"), cuadriceps: traducible("Cuádriceps"), isquios: traducible("Isquiotibiales"), gemelos: traducible("Gemelos"), pies: traducible("Pies") },
+  },
+  cuello: {
+    titulo: traducible("Cuello"),
+    medidas: { cuello: traducible("Grosor"), largoCuello: traducible("Largo") },
+  },
+} as const;
+type Grupos = typeof MEDIDAS;
+export type Medida = { [G in keyof Grupos]: keyof Grupos[G]["medidas"] }[keyof Grupos];
+export const NOMBRES_MEDIDAS = Object.values(MEDIDAS).flatMap((g) => Object.keys(g.medidas)) as Medida[];
 
 export const ALTURA_MINIMA = 140;
 export const ALTURA_MAXIMA = 210;
@@ -22,11 +47,9 @@ interface Forma {
   indices: Uint16Array;
   /** Desplazamientos en unidades de `escala` cm. */
   delta: Int16Array;
-  /** Desplazamiento de cada articulación, en cm. */
-  juntas: Float32Array;
 }
 
-/** Targets de forma de MakeHuman (scripts/convertir-formas.ts). */
+/** Formas del cuerpo (scripts/convertir-reom.py). */
 export interface Formas {
   formas: Map<string, Forma>;
   articulaciones: string[];
@@ -52,9 +75,7 @@ export function leerFormas(bytes: ArrayBuffer): Formas {
     p = alinear(p + 2 * n);
     const delta = new Int16Array(bytes, p, 3 * n);
     p = alinear(p + 6 * n);
-    const juntas = new Float32Array(bytes, p, 3 * cabecera.articulaciones.length);
-    p += 12 * cabecera.articulaciones.length;
-    formas.set(nombre, { indices, delta, juntas });
+    formas.set(nombre, { indices, delta });
   }
   return { formas, articulaciones: cabecera.articulaciones, escala: cabecera.escala };
 }
@@ -64,76 +85,55 @@ export async function cargarFormas(): Promise<Formas> {
   return leerFormas(await (await fetch(url)).arrayBuffer());
 }
 
-/** Reparto de un macro de MakeHuman entre sus extremos: 0 → min, 0,5 → average, 1 → max. */
-function tramos(x: number): Record<"min" | "average" | "max", number> {
-  return x < 0.5
-    ? { min: 1 - x / 0.5, average: x / 0.5, max: 0 }
-    : { min: 0, average: 1 - (x - 0.5) / 0.5, max: (x - 0.5) / 0.5 };
-}
-
 /**
  * Cuerpo con la complexión pedida. Misma topología que la malla base (los lienzos se
  * guardan como triángulos de ella y la siguen al cambiar la complexión), pies en y = 0
- * y la altura exacta pedida.
+ * y la altura exacta pedida. Las articulaciones se recalculan de los vértices.
  */
 export function aplicarComplexion(base: Cuerpo, formas: Formas, c: Complexion): Cuerpo {
   const v = Float64Array.from(base.vertices);
-  const nombres = formas.articulaciones;
-  const juntas = new Float64Array(nombres.length * 3);
-  nombres.forEach((n, j) => juntas.set(base.articulaciones[n] ?? [0, 0, 0], 3 * j));
-
-  const sumar = (destino: Float64Array, nombre: string, peso: number) => {
+  const sumar = (nombre: string, peso: number) => {
     const f = formas.formas.get(nombre);
     if (!f || Math.abs(peso) < 1e-4) return;
     const k = peso * formas.escala;
     for (let i = 0; i < f.indices.length; i++) {
       const o = 3 * f.indices[i];
-      destino[o] += f.delta[3 * i] * k;
-      destino[o + 1] += f.delta[3 * i + 1] * k;
-      destino[o + 2] += f.delta[3 * i + 2] * k;
+      v[o] += f.delta[3 * i] * k;
+      v[o + 1] += f.delta[3 * i + 1] * k;
+      v[o + 2] += f.delta[3 * i + 2] * k;
     }
-    for (let j = 0; j < juntas.length; j++) juntas[j] += f.juntas[j] * peso;
   };
+  // El cuerpo base de Reom es un hombre delgado y atlético: el 0,4 de musculatura y peso es él
+  // tal cual; por debajo se adelgaza (la forma en negativo) y por encima se gana volumen.
+  sumar("mujer", 1 - c.sexo);
+  sumar("musculo", tramo(c.musculatura, 0.4, 0.6, 1));
+  sumar("grasa", tramo(c.peso, 0.4, 0.45, 1));
+  for (const m of NOMBRES_MEDIDAS) sumar(m, Math.max(-1, Math.min(1, c.medidas?.[m] ?? 0)));
 
-  const sexos = { female: 1 - c.sexo, male: c.sexo };
-  const musculo = tramos(c.musculatura);
-  const peso = tramos(c.peso);
-  for (const [sexo, ws] of Object.entries(sexos)) {
-    sumar(v, sexo, ws);
-    for (const [m, wm] of Object.entries(musculo))
-      for (const [w, ww] of Object.entries(peso)) sumar(v, `${sexo}-${m}muscle-${w}weight`, ws * wm * ww);
-  }
-
-  // Altura: primero las formas de altura de MakeHuman (cambian las proporciones, no solo el
-  // tamaño) y luego un escalado uniforme pequeño hasta la altura exacta.
-  const medir = (x: Float64Array) => {
+  // Altura: primero la forma de altura (cambia las proporciones, no solo el tamaño) y luego
+  // un escalado uniforme hasta la altura exacta.
+  const medir = () => {
     let min = Infinity, max = -Infinity;
-    for (let i = 1; i < x.length; i += 3) {
-      if (x[i] < min) min = x[i];
-      if (x[i] > max) max = x[i];
+    for (let i = 1; i < v.length; i += 3) {
+      if (v[i] < min) min = v[i];
+      if (v[i] > max) max = v[i];
     }
     return { min, alto: max - min };
   };
-  const alto0 = medir(v).alto;
-  const extremo = c.altura >= alto0 ? "maxheight" : "minheight";
-  const conAltura = Float64Array.from(v);
-  const juntasAntes = Float64Array.from(juntas);
-  for (const [sexo, ws] of Object.entries(sexos)) sumar(conAltura, `${sexo}-${extremo}`, ws);
-  const alto1 = medir(conAltura).alto;
-  const t = alto1 !== alto0 ? Math.min(1, Math.max(0, (c.altura - alto0) / (alto1 - alto0))) : 0;
-  for (let i = 0; i < v.length; i++) v[i] += (conAltura[i] - v[i]) * t;
-  for (let j = 0; j < juntas.length; j++) juntas[j] = juntasAntes[j] + (juntas[j] - juntasAntes[j]) * t;
-
-  const { min, alto } = medir(v);
+  const alto0 = medir().alto;
+  // La forma «altura» da unos ±20 cm; se usa la parte que corresponda, el resto lo hace la escala.
+  sumar("altura", Math.max(-1, Math.min(1, (c.altura - alto0) / 40)));
+  const { min, alto } = medir();
   const escala = c.altura / alto;
   for (let i = 0; i < v.length; i += 3) {
     v[i] *= escala;
     v[i + 1] = (v[i + 1] - min) * escala;
     v[i + 2] *= escala;
   }
-  const articulaciones: Record<string, [number, number, number]> = { ...base.articulaciones };
-  nombres.forEach((n, j) => {
-    articulaciones[n] = [juntas[3 * j] * escala, (juntas[3 * j + 1] - min) * escala, juntas[3 * j + 2] * escala];
-  });
-  return { vertices: v, caras: base.caras, altura: c.altura, articulaciones, complexion: { ...c } };
+  return { ...base, vertices: v, altura: c.altura, articulaciones: calcularArticulaciones(v), complexion: { ...c, medidas: { ...c.medidas } } };
+}
+
+/** De un deslizador 0–1 al peso de una forma: `cero` es el cuerpo base; abajo llega a −`abajo`, arriba a `arriba`. */
+function tramo(x: number, cero: number, abajo: number, arriba: number): number {
+  return x < cero ? -abajo * (1 - x / cero) : (arriba * (x - cero)) / (1 - cero);
 }

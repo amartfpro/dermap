@@ -2,33 +2,82 @@ import type { Malla } from "../geometria/aplanador";
 import datos from "./cuerpo-base.json";
 
 /**
- * Malla base del cuerpo (MakeHuman, CC0), en centímetros y con los pies en y = 0.
- * Es la misma topología para todos los proyectos: una zona se guarda como lista de
- * triángulos de esta malla (ver «Documento de diseño», principio 1).
+ * Cuerpo base: Reom (CharMorph; malla de ComplexAce, formas y texturas de Hope, CC-BY),
+ * subdividido una vez, en centímetros y con los pies en y = 0, mirando a +Z.
+ *
+ * Hay dos mallas con los mismos triángulos en el mismo orden:
+ *  - la soldada (`vertices`, `caras`): un vértice por punto de la piel. Es la que se selecciona,
+ *    se corta y se mapea; una zona se guarda como lista de sus triángulos (ver «Documento de
+ *    diseño», principio 1);
+ *  - la de piel (`piel`): los vértices se parten en las costuras de las texturas, cada uno con
+ *    su coordenada de textura y el vértice soldado del que sale. Solo sirve para verla.
  */
 export interface Cuerpo extends Malla {
   altura: number;
   /** Complexión aplicada (ver formas.ts); sin ella, es la malla base sin deformar. */
   complexion?: import("./formas").Complexion;
   articulaciones: Record<string, [number, number, number]>;
+  piel: Piel;
+}
+
+export interface Piel {
+  /** Para cada vértice de piel, su vértice soldado. */
+  vertice: Uint32Array;
+  uv: Float32Array;
+  /** Triángulos de piel (el triángulo i es el i de `caras`). */
+  indices: Uint32Array;
 }
 
 export type Lado = "l" | "r";
 
-/** Lee el formato «DMC1» generado por scripts/convertir-makehuman.ts. */
+/** Articulación: media ponderada de unos vértices (sigue al cuerpo al cambiar su forma). */
+interface DefArticulacion {
+  v: number[];
+  w: number[];
+}
+const ARTICULACIONES = datos.articulaciones as Record<string, DefArticulacion>;
+
+/** Posiciones de las articulaciones para unos vértices dados. */
+export function calcularArticulaciones(vertices: ArrayLike<number>): Record<string, [number, number, number]> {
+  const r: Record<string, [number, number, number]> = {};
+  for (const [nombre, { v, w }] of Object.entries(ARTICULACIONES)) {
+    let x = 0, y = 0, z = 0;
+    for (let i = 0; i < v.length; i++) {
+      x += vertices[3 * v[i]] * w[i];
+      y += vertices[3 * v[i] + 1] * w[i];
+      z += vertices[3 * v[i] + 2] * w[i];
+    }
+    r[nombre] = [x, y, z];
+  }
+  return r;
+}
+
+/** Lee el formato «DMC2» generado por scripts/convertir-reom.py. */
 export function leerCuerpo(bytes: ArrayBuffer): Cuerpo {
   const vista = new DataView(bytes);
   const firma = String.fromCharCode(...new Uint8Array(bytes, 0, 4));
-  if (firma !== "DMC1") throw new Error("Formato de malla desconocido");
+  if (firma !== "DMC2") throw new Error("Formato de malla desconocido");
   const nV = vista.getUint32(4, true);
   const nT = vista.getUint32(8, true);
-  const posiciones = new Float32Array(bytes, 12, nV * 3);
-  const indices = new Uint16Array(bytes, 12 + nV * 12, nT * 3);
+  const nR = vista.getUint32(12, true);
+  let p = 16;
+  const tomar = <T>(Tipo: { new (b: ArrayBuffer, o: number, n: number): T; BYTES_PER_ELEMENT: number }, n: number): T => {
+    const a = new Tipo(bytes.slice(p, p + n * Tipo.BYTES_PER_ELEMENT), 0, n);
+    p += n * Tipo.BYTES_PER_ELEMENT;
+    return a;
+  };
+  const posiciones = tomar(Float32Array, nV * 3);
+  const caras = tomar(Uint32Array, nT * 3);
+  const vertice = tomar(Uint32Array, nR);
+  const uv = tomar(Float32Array, nR * 2);
+  const indices = tomar(Uint32Array, nT * 3);
+  const vertices = Float64Array.from(posiciones);
   return {
-    vertices: Float64Array.from(posiciones),
-    caras: Int32Array.from(indices),
+    vertices,
+    caras: Int32Array.from(caras),
     altura: datos.altura,
-    articulaciones: datos.articulaciones as unknown as Record<string, [number, number, number]>,
+    articulaciones: calcularArticulaciones(vertices),
+    piel: { vertice, uv, indices },
   };
 }
 
@@ -38,7 +87,7 @@ export async function cargarCuerpo(): Promise<Cuerpo> {
   return leerCuerpo(await (await fetch(url)).arrayBuffer());
 }
 
-/** Eje del brazo: hombro → codo → muñeca (la articulación «hand» de MakeHuman). */
+/** Eje del brazo: hombro → codo → muñeca. */
 export function ejeDelBrazo(cuerpo: Cuerpo, lado: Lado): [number, number, number][] {
   const a = cuerpo.articulaciones;
   return [a[`${lado}-shoulder`], a[`${lado}-elbow`], a[`${lado}-hand`]];

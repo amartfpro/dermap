@@ -71,6 +71,9 @@ export interface ImagenGuardada {
 }
 
 /** Cuerpo del proyecto (RF-12, RF-14): uno por proyecto, compartido por todos sus lienzos. */
+/** Malla base actual: Reom subdividido (scripts/convertir-reom.py). */
+export const VERSION_MALLA = "reom-1";
+
 export interface ModeloCuerpo {
   altura: number; // cm
   complexion: number; // peso: 0 = delgada, 1 = robusta
@@ -79,7 +82,14 @@ export interface ModeloCuerpo {
   /** 0–1. Opcional en proyectos anteriores (0,5). */
   musculatura?: number;
   tonoPiel: string; // color CSS
-  versionMalla: string; // versión de la malla base
+  versionMalla: string; // versión de la malla base (VERSION_MALLA)
+  /** Medidas del cliente, de −1 a 1 (ver modelos/formas.ts, MEDIDAS). */
+  medidas?: Partial<Record<import("../modelos/formas").Medida, number>>;
+  /**
+   * Lienzos mapeados sobre un cuerpo anterior: sus triángulos no son los del cuerpo actual, así
+   * que no se colocan en el 3D (sus dibujos siguen en Capas).
+   */
+  lienzosAntiguos?: string[];
   /** Postura en grados (ver modelos/pose.ts). Si falta, la natural. Solo cambia lo que se ve. */
   pose?: Partial<import("../modelos/pose").Pose>;
 }

@@ -9,10 +9,12 @@ import { medirDeformacion } from "../geometria/metricas";
 import { longitud, seleccionarPorEje, submalla, suavizarSeleccion, type Seleccion } from "../geometria/seleccion";
 import { prepararSimetria } from "../geometria/simetria";
 import { crearPlanTeselado, evaluarTeselado, type PlanTeselado } from "../geometria/teselado";
+import { GRUPOS_PIEL, materialesCuerpo, type MaterialesCuerpo } from "../modelos/piel";
 import { botonIcono } from "../ui/iconos";
 import { botonMenu } from "../ui/menu";
 import { cargarCuerpo, ejeDeLaPierna, ejeDelBrazo, type Cuerpo } from "../modelos/cuerpo";
 import { aplicarComplexion, cargarFormas, COMPLEXION_INICIAL, type Complexion, type Formas } from "../modelos/formas";
+import { pesoEnHuesos } from "../modelos/esqueleto";
 import type { ProyectoAbierto } from "../proyectos/proyecto";
 import { enTauri } from "../proyectos/sistema-archivos";
 import { PanelCuerpo } from "./cuerpo";
@@ -53,7 +55,7 @@ export class Visor3D implements IContentRenderer {
   private radioPincel = 2.5;
   private activo = true;
 
-  /** Malla base de MakeHuman sin deformar y sus formas (complexión, RF-12). */
+  /** Malla base sin deformar y sus formas (complexión, RF-12). */
   private base: Cuerpo | null = null;
   private formas: Formas | null = null;
   /** Cuerpo con la complexión del proyecto: el que se ve y sobre el que se selecciona. */
@@ -81,6 +83,10 @@ export class Visor3D implements IContentRenderer {
   /** Lo que se ve: la misma malla redondeada con teselado de Phong. */
   private vistaCuerpo: THREE.Mesh | null = null;
   private planCuerpo: PlanTeselado | null = null;
+  private posPiel: Float32Array | null = null;
+  private norPiel: Float32Array | null = null;
+  private materialesPiel: MaterialesCuerpo | null = null;
+  private avisoAntiguos: unknown = null;
   private normalesCuerpo: THREE.BufferAttribute | null = null;
   private centros = new Float32Array(0);
   private normalesCaras = new Float32Array(0);
@@ -512,12 +518,21 @@ export class Visor3D implements IContentRenderer {
     this.mallaCuerpo = new THREE.Mesh(geometria, new THREE.MeshBasicMaterial());
     this.mallaCuerpo.visible = false;
     this.escena.add(this.mallaCuerpo);
-    this.planCuerpo = crearPlanTeselado(this.cuerpo.caras, this.cuerpo.vertices.length / 3, NIVEL_TESELADO);
+    // Lo que se ve es la malla de piel (con las costuras de las texturas), teselada; sus
+    // posiciones y normales salen de la soldada, así no se abren en las costuras.
+    const piel = this.cuerpo.piel;
+    this.planCuerpo = crearPlanTeselado(piel.indices, piel.vertice.length, NIVEL_TESELADO);
+    this.posPiel = new Float32Array(piel.vertice.length * 3);
+    this.norPiel = new Float32Array(piel.vertice.length * 3);
     const vista = new THREE.BufferGeometry();
     vista.setAttribute("position", new THREE.BufferAttribute(new Float32Array(this.planCuerpo.n * 3), 3));
     vista.setAttribute("normal", new THREE.BufferAttribute(new Float32Array(this.planCuerpo.n * 3), 3));
+    vista.setAttribute("uv", new THREE.BufferAttribute(new Float32Array(this.planCuerpo.n * 2), 2));
     vista.setIndex(new THREE.BufferAttribute(this.planCuerpo.indice, 1));
-    this.vistaCuerpo = new THREE.Mesh(vista, materialPiel(app.proyecto?.datos.modelo.tonoPiel ?? "#d8a98a"));
+    const porTriangulo = this.planCuerpo.k * this.planCuerpo.k;
+    GRUPOS_PIEL.forEach(([, inicio, cuenta], i) => vista.addGroup(inicio * porTriangulo, cuenta * porTriangulo, i));
+    this.materialesPiel = materialesCuerpo(app.proyecto?.datos.modelo.tonoPiel ?? "#d8a98a");
+    this.vistaCuerpo = new THREE.Mesh(vista, this.materialesPiel.lista);
     this.escena.add(this.vistaCuerpo);
     this.actualizarVistaCuerpo();
     this.resaltado.geometry.setAttribute("position", vista.getAttribute("position"));
@@ -542,6 +557,7 @@ export class Visor3D implements IContentRenderer {
       musculatura: m.musculatura ?? COMPLEXION_INICIAL.musculatura,
       peso: m.complexion ?? COMPLEXION_INICIAL.peso,
       altura: m.altura || COMPLEXION_INICIAL.altura,
+      medidas: m.medidas,
     };
   }
 
@@ -581,8 +597,7 @@ export class Visor3D implements IContentRenderer {
   private actualizarCuerpo(): void {
     if (!this.base || !this.mallaCuerpo) return;
     this.redibujar();
-    const material = this.vistaCuerpo!.material as THREE.MeshPhysicalMaterial;
-    material.color.set(app.proyecto?.datos.modelo.tonoPiel ?? 0xd8a98a);
+    this.materialesPiel?.fijarTono(app.proyecto?.datos.modelo.tonoPiel ?? "#d8a98a");
     this.cuerpo = this.cuerpoDelProyecto();
     const geometria = this.mallaCuerpo.geometry;
     const posicion = geometria.getAttribute("position") as THREE.BufferAttribute;
@@ -605,15 +620,20 @@ export class Visor3D implements IContentRenderer {
     const g = this.vistaCuerpo.geometry;
     const pos = g.getAttribute("position") as THREE.BufferAttribute;
     const nor = g.getAttribute("normal") as THREE.BufferAttribute;
-    evaluarTeselado(
-      this.planCuerpo,
-      fuente.getAttribute("position").array,
-      fuente.getAttribute("normal").array,
-      pos.array as Float32Array,
-      nor.array as Float32Array,
-    );
+    const uv = g.getAttribute("uv") as THREE.BufferAttribute;
+    // De la malla soldada a la de piel.
+    const { vertice, uv: uvPiel } = this.cuerpo!.piel;
+    const ps = fuente.getAttribute("position").array, ns = fuente.getAttribute("normal").array;
+    const pp = this.posPiel!, np = this.norPiel!;
+    for (let i = 0; i < vertice.length; i++) {
+      const o = 3 * vertice[i];
+      pp[3 * i] = ps[o]; pp[3 * i + 1] = ps[o + 1]; pp[3 * i + 2] = ps[o + 2];
+      np[3 * i] = ns[o]; np[3 * i + 1] = ns[o + 1]; np[3 * i + 2] = ns[o + 2];
+    }
+    evaluarTeselado(this.planCuerpo, pp, np, pos.array as Float32Array, nor.array as Float32Array, uvPiel, uv.array as Float32Array);
     pos.needsUpdate = true;
     nor.needsUpdate = true;
+    uv.needsUpdate = true;
     g.computeBoundingSphere();
     g.computeBoundingBox();
   }
@@ -1271,8 +1291,13 @@ export class Visor3D implements IContentRenderer {
       }
     }
     if (!this.normalesCuerpo) return;
+    const antiguos = new Set(app.proyecto?.datos.modelo.lienzosAntiguos ?? []);
+    if (antiguos.size && app.lienzos.some((l) => antiguos.has(l.id)) && this.avisoAntiguos !== app.proyecto) {
+      this.avisoAntiguos = app.proyecto;
+      this.aviso(t("Algunos lienzos se mapearon con el cuerpo anterior y no se pueden colocar en el nuevo: sus dibujos siguen en Capas."));
+    }
     app.lienzos.forEach((lienzo, orden) => {
-      if (!lienzo.visible) return;
+      if (!lienzo.visible || antiguos.has(lienzo.id)) return;
       let m = this.mallas.get(lienzo);
       if (!m) {
         m = this.crearMallaLienzo(lienzo);
@@ -1395,8 +1420,18 @@ export class Visor3D implements IContentRenderer {
     textura.needsUpdate = true;
     this.renderer.initTexture(textura);
 
-    const material = materialPiel("#ffffff", textura);
-    material.polygonOffset = true;
+    // La tinta se multiplica sobre la piel que ya se ve debajo (con su textura y su luz): blanco
+    // = piel tal cual, negro = tinta negra (RF-45).
+    const material = new THREE.MeshBasicMaterial({
+      map: textura,
+      blending: THREE.CustomBlending,
+      blendEquation: THREE.AddEquation,
+      blendSrc: THREE.ZeroFactor,
+      blendDst: THREE.SrcColorFactor,
+      depthWrite: false,
+      toneMapped: false,
+      polygonOffset: true,
+    });
     const grupo = new THREE.Group();
     // Malla original (invisible, para el ratón) y la redondeada que se ve.
     const recoger = new THREE.Mesh(geometria, new THREE.MeshBasicMaterial());
@@ -1581,22 +1616,33 @@ interface ZonaRapida {
   seleccionar(c: Cuerpo): Seleccion;
 }
 
-/** Los radios de las zonas rápidas crecen con la complexión (un brazo robusto es más grueso). */
-const grosor = (c: Cuerpo) => {
-  const x = c.complexion ?? COMPLEXION_INICIAL;
-  return (c.altura / 170) * (1 + 0.5 * (x.peso - 0.5) + 0.25 * (x.musculatura - 0.5));
+/**
+ * Las zonas rápidas eligen la piel de los huesos de la extremidad (por sus pesos en el
+ * esqueleto), no por distancia al eje: así no entran el torso, la axila ni la otra pierna,
+ * sea cual sea la complexión. El eje solo marca dónde empieza y acaba.
+ */
+const extremidad = (huesos: (s: string) => string[]) => {
+  const cache = new Map<string, Float32Array>();
+  return (lado: "l" | "r") => {
+    const s = lado === "l" ? ".L" : ".R";
+    if (!cache.has(s)) cache.set(s, pesoEnHuesos(huesos(s)));
+    const w = cache.get(s)!;
+    return (v: number) => w[v] >= 0.5;
+  };
 };
+const deBrazo = extremidad((s) => ["upperarm01", "upperarm02", "lowerarm01", "lowerarm02", "wrist"].map((n) => n + s));
+const dePierna = extremidad((s) => ["upperleg01", "upperleg02", "lowerleg01", "lowerleg02", "foot"].map((n) => n + s));
 const manga = (lado: "l" | "r") => (c: Cuerpo) => {
   const eje = ejeDelBrazo(c, lado);
-  return seleccionarPorEje(c, eje, 4, longitud(eje) - 2, 8 * grosor(c));
+  return seleccionarPorEje(c, eje, 4, longitud(eje) - 2, Infinity, deBrazo(lado));
 };
 const antebrazo = (lado: "l" | "r") => (c: Cuerpo) => {
   const eje = ejeDelBrazo(c, lado);
-  return seleccionarPorEje(c, eje, longitud(eje.slice(0, 2)) + 3, longitud(eje) - 2, 7 * grosor(c));
+  return seleccionarPorEje(c, eje, longitud(eje.slice(0, 2)) + 3, longitud(eje) - 2, Infinity, deBrazo(lado));
 };
 const pierna = (lado: "l" | "r") => (c: Cuerpo) => {
   const eje = ejeDeLaPierna(c, lado);
-  return seleccionarPorEje(c, eje, 12, longitud(eje) - 4, 11 * grosor(c));
+  return seleccionarPorEje(c, eje, 12, longitud(eje) - 4, Infinity, dePierna(lado));
 };
 
 const ZONAS_RAPIDAS: ZonaRapida[] = [
@@ -1611,24 +1657,7 @@ const ZONAS_RAPIDAS: ZonaRapida[] = [
 // ── Utilidades de interfaz ───────────────────────────────────────────────────────
 
 /** Cada triángulo de la malla se ve dividido en NIVEL² (teselado de Phong). */
-const NIVEL_TESELADO = 3;
-
-/**
- * Material de piel: algo de brillo suave en ángulos rasantes (sheen) y un rojo leve en las
- * sombras, para que no parezca plástico.
- */
-function materialPiel(color: string, mapa?: THREE.Texture): THREE.MeshPhysicalMaterial {
-  return new THREE.MeshPhysicalMaterial({
-    color,
-    map: mapa ?? null,
-    roughness: 0.62,
-    metalness: 0,
-    sheen: 0.35,
-    sheenRoughness: 0.55,
-    sheenColor: new THREE.Color("#ffd2c2"),
-    specularIntensity: 0.35,
-  });
-}
+const NIVEL_TESELADO = 2;
 
 function geometriaDe(vertices: Float64Array, caras: Int32Array): THREE.BufferGeometry {
   const g = new THREE.BufferGeometry();

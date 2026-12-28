@@ -24,7 +24,7 @@ type P3 = [number, number, number];
  *  - cadera: + abre la pierna, − la cierra.
  *  - pierna: + levanta la pierna hacia delante, − hacia atrás.
  *  - cabeza: giro a la izquierda (+) o a la derecha (−).
- * Se aplica con el esqueleto de MakeHuman (esqueleto.ts). Solo cambia lo que se ve: los
+ * Se aplica con el esqueleto del cuerpo (esqueleto.ts). Solo cambia lo que se ve: los
  * lienzos se aplanan siempre en la postura base.
  */
 export interface Pose {
@@ -70,25 +70,25 @@ export const POSE_RECTA: Pose = {
 /** Postura por defecto de los proyectos: brazos junto al cuerpo, codos casi rectos y manos relajadas. */
 export const POSE_NATURAL: Pose = {
   ...POSE_RECTA,
-  hombroL: -32,
-  hombroR: -32,
-  codoL: -27,
-  codoR: -27,
+  hombroL: -18,
+  hombroR: -18,
+  codoL: 8,
+  codoR: 8,
   dedosL: 20,
   dedosR: 20,
-  caderaL: -6,
-  caderaR: -6,
+  caderaL: -4,
+  caderaR: -4,
 };
 
 /** Brazos en horizontal, para mangas y axilas. */
-export const POSE_EN_T: Pose = { ...POSE_RECTA, hombroL: 48, hombroR: 48 };
+export const POSE_EN_T: Pose = { ...POSE_RECTA, hombroL: 55, hombroR: 55 };
 
 export const mismaPose = (a: Pose, b: Pose) => (Object.keys(POSE_RECTA) as (keyof Pose)[]).every((k) => a[k] === b[k]);
 
 /** Límites de cada articulación (grados). */
 export const LIMITES_POSE: Record<keyof Pose, [number, number]> = {
-  hombroL: [-45, 50],
-  hombroR: [-45, 50],
+  hombroL: [-45, 60],
+  hombroR: [-45, 60],
   brazoL: [-30, 80],
   brazoR: [-30, 80],
   codoL: [-30, 90],
@@ -125,7 +125,7 @@ export const esRecta = (p: Pose) => (Object.keys(POSE_RECTA) as (keyof Pose)[]).
 
 const rad = (g: number) => (g * Math.PI) / 180;
 
-/** Giros de los huesos de MakeHuman para una postura. */
+/** Giros de los huesos del esqueleto para una postura. */
 export function girosDePose(cuerpo: Cuerpo, pose: Pose): GiroHueso[] {
   const { cabezas, colas } = posicionesHuesos(cuerpo);
   const dir = (b: number): P3 => normalizar(restar(colas[b], cabezas[b]));
@@ -196,7 +196,7 @@ export function girosDePose(cuerpo: Cuerpo, pose: Pose): GiroHueso[] {
     g(`lowerleg01${s}`, normalizar(cruz(muslo, [0, 0, -1])), v("rodilla"));
   }
   // Cabeza: el giro se reparte entre las vértebras para que no se pliegue.
-  for (const n of ["neck01", "neck02", "neck03"]) g(n, [0, 1, 0], pose.cabeza / 3);
+  for (const n of ["neck01", "neck02", "head"]) g(n, [0, 1, 0], pose.cabeza / 3);
   return giros;
 }
 

@@ -14,7 +14,7 @@ interface Hueso {
 }
 
 /**
- * Esqueleto de MakeHuman (rig «default» de MPFB, CC0) con sus pesos por vértice. Las
+ * Esqueleto del cuerpo (rig rigify de Reom/CharMorph, CC-BY) con sus pesos por vértice. Las
  * posiciones de los huesos se calculan del cuerpo actual (complexión incluida), así
  * que el esqueleto siempre encaja con el cliente.
  */
@@ -375,4 +375,17 @@ export function huesosAfectados(giros: GiroHueso[]): Set<number> {
     if (h.p >= 0 && s.has(h.p)) s.add(i);
   });
   return s;
+}
+
+/**
+ * Cuánto pertenece cada vértice a unos huesos (suma de sus pesos, 0–1). Sirve para elegir una
+ * extremidad sin arrastrar el torso ni la otra pierna.
+ */
+export function pesoEnHuesos(nombres: string[]): Float32Array {
+  const elegidos = new Set(nombres.map(hueso));
+  const n = INDICES.length / 4;
+  const r = new Float32Array(n);
+  for (let i = 0; i < n; i++)
+    for (let k = 0; k < 4; k++) if (elegidos.has(INDICES[4 * i + k])) r[i] += PESOS[4 * i + k] / 255;
+  return r;
 }

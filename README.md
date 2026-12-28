@@ -66,10 +66,14 @@ La bombilla de la barra superior muestra u oculta la columna Ideas.
    soltar, con el botón o pegándolas con Ctrl+V. **Ver en grande** (o doble clic) las muestra a
    pantalla completa con flechas (← →) para pasar por las demás, y **Llevar al lienzo** las
    coloca en el lienzo abierto como capa nueva, para calcar encima.
-2. **Modelo** (visor 3D → **Modelo**): altura real, hombre o mujer, complexión, musculatura y
-   tono de piel. El modelo se ve suavizado (teselado de Phong) con un material y una luz de piel. Los lienzos siguen al cuerpo al cambiarlo.
-   **Postura** mueve el esqueleto de MakeHuman (163
-   huesos, con sus pesos y skinning de cuaterniones duales): hombros (de brazos al costado a «en
+2. **Modelo** (visor 3D → **Modelo**): un cuerpo realista con texturas de piel (Reom).
+   Altura real, hombre o mujer, complexión, musculatura, **Medidas** del cliente por zonas
+   (pecho, hombros, espalda, cadera, glúteos, bíceps, antebrazo, muslos, gemelos, cuello…; doble
+   clic en un deslizador lo devuelve a la medida base) y tono de piel (mezcla las texturas de
+   piel clara y oscura y las tiñe hacia el tono elegido). Los lienzos siguen al cuerpo al
+   cambiarlo y la tinta se ve multiplicada sobre la piel.
+   **Postura** mueve el esqueleto del cuerpo (73 huesos de rigify, con sus pesos y skinning de
+   cuaterniones duales): hombros (de brazos al costado a «en
    T»), brazos adelante/atrás, codos (hasta ~160° estirados), muñecas, dedos, caderas, piernas adelante/atrás, rodillas y
    giro de la cabeza, con atajos «Natural», «Base» y «En T» y la casilla «Simetría»; se guarda en el proyecto y por defecto es la natural. Se puede seleccionar zonas en cualquier postura; el lienzo se
    mapea siempre en la postura base.
@@ -138,7 +142,10 @@ Todos están en la ayuda (botón **?** o F1). Los principales:
 - **Three.js**: visor 3D. **dockview**: paneles acoplables.
 - **libigl compilado a WebAssembly**: aplanado de zonas (LSCM + SLIM) en un Web Worker.
 - **pdf-lib**: exportación del stencil en PDF. **fflate**: archivos `.dermap` (ZIP).
-- Modelo: malla base y formas de [MakeHuman](https://github.com/makehumancommunity/makehuman) y esqueleto «default» con sus pesos de [MPFB](https://github.com/makehumancommunity/mpfb2) (todo CC0).
+- Modelo: **Reom**, de la base de personajes de [CharMorph](https://github.com/Upliner/CharMorph-db):
+  malla de ComplexAce; formas y texturas de Hope; rig rigify con sus pesos de CharMorph. Licencia
+  [CC BY](https://creativecommons.org/licenses/by/4.0/): se puede usar comercialmente citando a
+  los autores (se citan aquí y en el panel Modelo de la aplicación).
 - Todas las dependencias tienen licencias permisivas (MIT, BSD, Apache, MPL); libigl se usa
   con su licencia MPL 2.0.
 
@@ -157,7 +164,7 @@ src/
   modelos/             cuerpo base y formas (complexión)
 pruebas/               pruebas automáticas (npm test)
 geometria/             código C++ del aplanado (libigl)
-scripts/               conversión de MakeHuman, compilación del WebAssembly, medición P1
+scripts/               conversión del cuerpo (Reom), compilación del WebAssembly, medición P1
 src-tauri/             configuración de Tauri y permisos
 ```
 
@@ -183,11 +190,10 @@ Documentos/Dermap/<Proyecto>/
 - `npx tsx scripts/medir-aplanado.ts`: mide la prueba P1 (tiempo, deformación y solapes del aplanado).
 - `scripts/compilar-geometria.sh`: recompila `src/geometria/dermap_geom.wasm` (solo si se cambia
   el C++; necesita wasi-sdk 25, libigl 2.5 y Eigen 3.4, ver el script).
-- `npx tsx scripts/convertir-makehuman.ts base.obj`: regenera el cuerpo base.
-- `npx tsx scripts/convertir-formas.ts base.obj carpeta-de-targets`: regenera las formas de
-  complexión (los targets de MakeHuman que lista el script).
-- `npx tsx scripts/convertir-esqueleto.ts base.obj rig.default.json weights.default.json`:
-  regenera el esqueleto y los pesos (archivos de `src/mpfb/data/rigs/standard` de MPFB).
+- `python3.11 scripts/convertir-reom.py /ruta/CharMorph-db`: regenera el cuerpo (malla soldada y
+  de piel, formas, esqueleto con sus pesos y texturas) a partir de Reom. Necesita `pip install
+  bpy numpy scipy pillow` (bpy es Blender como módulo; Python 3.11) y el repositorio
+  [CharMorph-db](https://github.com/Upliner/CharMorph-db).
 - `python3 scripts/iconos-app.py`: regenera el logo de la app y todos los iconos (Windows, macOS,
   tienda de Windows y favicon) a partir de `src/marca/golondrina.svg`. Hasta 48 px usa una
   variante con la golondrina más grande y el trazo engordado. Necesita Playwright y Pillow.

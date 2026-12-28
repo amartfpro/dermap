@@ -48,13 +48,21 @@ export function submalla(base: Malla, triangulos: Iterable<number>): Seleccion {
  * largo del eje (cm desde el primer punto) y a menos de `radio` cm del eje. Así se elige una manga
  * o un tramo de ella sin arrastrar el torso.
  */
-export function seleccionarPorEje(base: Malla, eje: P3[], desde: number, hasta: number, radio: number): Seleccion {
+export function seleccionarPorEje(
+  base: Malla,
+  eje: P3[],
+  desde: number,
+  hasta: number,
+  radio: number,
+  /** Filtro extra por vértice (p. ej., que pertenezca a los huesos del brazo). */
+  admitir: (v: number) => boolean = () => true,
+): Seleccion {
   const nV = base.vertices.length / 3;
   const dentro = new Uint8Array(nV);
   for (let v = 0; v < nV; v++) {
     const p: P3 = [base.vertices[3 * v], base.vertices[3 * v + 1], base.vertices[3 * v + 2]];
     const { s, d } = proyectarEnPolilinea(p, eje);
-    dentro[v] = s >= desde && s <= hasta && d <= radio ? 1 : 0;
+    dentro[v] = s >= desde && s <= hasta && d <= radio && admitir(v) ? 1 : 0;
   }
   const elegidos = new Set<number>();
   for (let t = 0; t < base.caras.length / 3; t++)

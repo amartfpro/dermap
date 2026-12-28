@@ -1,5 +1,5 @@
 /**
- * Prueba P1 del prototipo: mide el aplanado de zonas del cuerpo real (MakeHuman).
+ * Prueba P1 del prototipo: mide el aplanado de zonas del cuerpo real (Reom).
  *   npx tsx scripts/medir-aplanado.ts
  *
  * Criterios (Documento de diseño, «Prototipo técnico»):
