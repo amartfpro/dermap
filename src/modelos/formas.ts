@@ -1,5 +1,6 @@
 import { traducible } from "../i18n";
 import { calcularArticulaciones, type Cuerpo } from "./cuerpo";
+import { bytesDelCuerpo } from "./fuente";
 
 /**
  * Complexión del cuerpo del proyecto (RF-12): sexo, musculatura y peso de 0 a 1 (0,5 = término
@@ -81,8 +82,7 @@ export function leerFormas(bytes: ArrayBuffer): Formas {
 }
 
 export async function cargarFormas(): Promise<Formas> {
-  const url = (await import("./cuerpo-formas.bin?url")).default;
-  return leerFormas(await (await fetch(url)).arrayBuffer());
+  return leerFormas(await bytesDelCuerpo("cuerpo-formas", () => import("./cuerpo-formas.bin?url")));
 }
 
 /**
@@ -93,7 +93,8 @@ export async function cargarFormas(): Promise<Formas> {
 export function aplicarComplexion(base: Cuerpo, formas: Formas, c: Complexion): Cuerpo {
   const v = Float64Array.from(base.vertices);
   const sumar = (nombre: string, peso: number) => {
-    const f = formas.formas.get(nombre);
+    // Las formas «…Mujer» solo están en el cuerpo de maniquí; con Reom vale la común.
+    const f = formas.formas.get(nombre) ?? formas.formas.get(nombre.replace(/Mujer$/, ""));
     if (!f || Math.abs(peso) < 1e-4) return;
     const k = peso * formas.escala;
     for (let i = 0; i < f.indices.length; i++) {
@@ -163,7 +164,7 @@ export const LIMITES_MEDIDAS: Record<Medida, { mujer: [number, number]; hombre?:
  * atlético, y por debajo de él se vuelve esquelético muy pronto, así que hacia abajo se deja
  * poco recorrido. Hacia arriba la mujer gana menos músculo que el hombre.
  */
-const MUSCULO = { cero: 0.4, abajo: 0.25, mujer: 0.7, hombre: 0.95 };
+const MUSCULO = { cero: 0.4, abajo: 0.25, mujer: 0.9, hombre: 0.95 };
 const GRASA = { cero: 0.4, abajo: 0.2, arriba: 0.85 };
 /** Músculo y grasa a la vez se suman (y la piel se pliega): su suma no pasa de aquí. */
 const MAXIMO_VOLUMEN = 1.15;
@@ -196,8 +197,11 @@ export function pesosDeFormas(c: Complexion): Record<string, number> {
     musculo = musculo < 0 ? musculo * k : musculo;
     grasa = grasa < 0 ? grasa * k : grasa;
   }
-  r.musculo = musculo;
-  r.grasa = grasa;
+  // Músculo y grasa tienen versión de hombre y de mujer (inflan cada cuerpo según su forma).
+  r.musculo = musculo * c.sexo;
+  r.grasa = grasa * c.sexo;
+  r.musculoMujer = musculo * (1 - c.sexo);
+  r.grasaMujer = grasa * (1 - c.sexo);
   // Cuanto más volumen tiene ya el cuerpo, menos se puede añadir con las medidas.
   const moderar = 1 - 0.35 * Math.min(1, Math.max(0, musculo) + Math.max(0, grasa));
   for (const m of NOMBRES_MEDIDAS) {

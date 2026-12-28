@@ -22,3 +22,10 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Python
+__pycache__/
+
+# Cuerpo de maniquí: derivado de modelos con licencia que no permite redistribuirlos.
+# Lo genera scripts/maniqui/ajustar.py; si está, la app lo usa (y va dentro del ejecutable).
+src/modelos/privado/

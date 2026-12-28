@@ -83,7 +83,7 @@ export const POSE_NATURAL: Pose = {
 };
 
 /** Brazos en horizontal, para mangas y axilas. */
-export const POSE_EN_T: Pose = { ...POSE_RECTA, hombroL: 55, hombroR: 55 };
+export const POSE_EN_T: Pose = { ...POSE_RECTA, hombroL: 65, hombroR: 65 };
 
 export const mismaPose = (a: Pose, b: Pose) => (Object.keys(POSE_RECTA) as (keyof Pose)[]).every((k) => a[k] === b[k]);
 
@@ -93,8 +93,8 @@ export const mismaPose = (a: Pose, b: Pose) => (Object.keys(POSE_RECTA) as (keyo
  * en el muslo de un cuerpo robusto y la cadera por encima de 30° es un espagat forzado.
  */
 export const LIMITES_POSE: Record<keyof Pose, [number, number]> = {
-  hombroL: [-45, 60],
-  hombroR: [-45, 60],
+  hombroL: [-45, 70],
+  hombroR: [-45, 70],
   brazoL: [-30, 80],
   brazoR: [-30, 80],
   codoL: [-30, 90],

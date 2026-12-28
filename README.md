@@ -66,11 +66,11 @@ La bombilla de la barra superior muestra u oculta la columna Ideas.
    soltar, con el botón o pegándolas con Ctrl+V. **Ver en grande** (o doble clic) las muestra a
    pantalla completa con flechas (← →) para pasar por las demás, y **Llevar al lienzo** las
    coloca en el lienzo abierto como capa nueva, para calcar encima.
-2. **Modelo** (visor 3D → **Modelo**): un cuerpo realista con texturas de piel (Reom).
+2. **Modelo** (visor 3D → **Modelo**): un cuerpo liso, con forma de maniquí (Reom ajustado a
+   dos maniquíes, ver Créditos y `scripts/maniqui`; sin esos archivos, Reom tal cual).
    Altura real, hombre o mujer, complexión, musculatura, **Medidas** del cliente por zonas
    (pecho, hombros, espalda, cadera, glúteos, bíceps, antebrazo, muslos, gemelos, cuello…; doble
-   clic en un deslizador lo devuelve a la medida base) y tono de piel (mezcla las texturas de
-   piel clara y oscura y las tiñe hacia el tono elegido). Los lienzos siguen al cuerpo al
+   clic en un deslizador lo devuelve a la medida base) y tono de piel. Los lienzos siguen al cuerpo al
    cambiarlo y la tinta se ve multiplicada sobre la piel.
    **Postura** mueve el esqueleto del cuerpo (73 huesos de rigify, con sus pesos y skinning de
    cuaterniones duales): hombros (de brazos al costado a «en
@@ -143,9 +143,14 @@ Todos están en la ayuda (botón **?** o F1). Los principales:
 - **libigl compilado a WebAssembly**: aplanado de zonas (LSCM + SLIM) en un Web Worker.
 - **pdf-lib**: exportación del stencil en PDF. **fflate**: archivos `.dermap` (ZIP).
 - Modelo: **Reom**, de la base de personajes de [CharMorph](https://github.com/Upliner/CharMorph-db):
-  malla de ComplexAce; formas y texturas de Hope; rig rigify con sus pesos de CharMorph. Licencia
+  malla de ComplexAce; formas de Hope; rig rigify con sus pesos de CharMorph. Licencia
   [CC BY](https://creativecommons.org/licenses/by/4.0/): se puede usar comercialmente citando a
   los autores (se citan aquí y en el panel Modelo de la aplicación).
+- Forma del cuerpo: Reom ajustado a «Male mannequin» y «Female mannequin», de minusdegree-cho
+  en CGTrader (Royalty Free License). Ni los maniquíes ni el cuerpo que sale de ellos están en
+  el repositorio: esa licencia no permite redistribuirlos. Sí pueden ir dentro de la aplicación
+  compilada, mezclados y en el formato propio de Dermap, de modo que no se puedan sacar de ella
+  como modelo.
 - Todas las dependencias tienen licencias permisivas (MIT, BSD, Apache, MPL); libigl se usa
   con su licencia MPL 2.0.
 
@@ -194,6 +199,11 @@ Documentos/Dermap/<Proyecto>/
   de piel, formas, esqueleto con sus pesos y texturas) a partir de Reom. Necesita `pip install
   bpy numpy scipy pillow` (bpy es Blender como módulo; Python 3.11) y el repositorio
   [CharMorph-db](https://github.com/Upliner/CharMorph-db).
+- `python scripts/maniqui/ajustar.py Mannequin_male.obj Mannequin_female.obj`: ajusta Reom a la
+  forma de los maniquíes sin cambiar su topología (los lienzos guardados siguen valiendo) y lo
+  escribe en `src/modelos/privado/`, que git ignora. Si esa carpeta está, la aplicación usa el
+  cuerpo de maniquí y lo lleva dentro del ejecutable al compilarla; si no (por ejemplo, al clonar
+  el repositorio), usa Reom. Necesita `pip install numpy scipy`. Detalles al principio del script.
 - `python3 scripts/iconos-app.py`: regenera el logo de la app y todos los iconos (Windows, macOS,
   tienda de Windows y favicon) a partir de `src/marca/golondrina.svg`. Hasta 48 px usa una
   variante con la golondrina más grande y el trazo engordado. Necesita Playwright y Pillow.

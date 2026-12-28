@@ -116,7 +116,7 @@ export class PanelCuerpo {
       t("El modelo es una aproximación para ver el diseño en proporción. La medida del stencil es siempre la del lienzo, en centímetros.");
     const creditos = document.createElement("p");
     creditos.className = "nota creditos-modelo";
-    creditos.textContent = t("Cuerpo: Reom (CharMorph), malla de ComplexAce, formas y texturas de Hope, licencia CC BY.");
+    creditos.textContent = t("Cuerpo: Reom (CharMorph), malla de ComplexAce y formas de Hope, licencia CC BY; forma de maniquí de minusdegree-cho (CGTrader).");
 
     // Postura (RF-13): para ver el diseño en una postura natural y para seleccionar mejor las
     // zonas. No se guarda ni cambia los lienzos (se aplanan siempre en la postura base).

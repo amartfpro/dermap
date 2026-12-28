@@ -1,9 +1,11 @@
 import type { Malla } from "../geometria/aplanador";
 import datos from "./cuerpo-base.json";
+import { bytesDelCuerpo } from "./fuente";
 
 /**
- * Cuerpo base: Reom (CharMorph; malla de ComplexAce, formas y texturas de Hope, CC-BY),
- * subdividido una vez, en centímetros y con los pies en y = 0, mirando a +Z.
+ * Cuerpo base: Reom (CharMorph; malla de ComplexAce y formas de Hope, CC-BY), subdividido una
+ * vez, en centímetros y con los pies en y = 0, mirando a +Z. Si está el cuerpo de maniquí
+ * (fuente.ts), es esta misma malla con la forma de los maniquíes.
  *
  * Hay dos mallas con los mismos triángulos en el mismo orden:
  *  - la soldada (`vertices`, `caras`): un vértice por punto de la piel. Es la que se selecciona,
@@ -75,16 +77,24 @@ export function leerCuerpo(bytes: ArrayBuffer): Cuerpo {
   return {
     vertices,
     caras: Int32Array.from(caras),
-    altura: datos.altura,
+    altura: alturaDe(vertices),
     articulaciones: calcularArticulaciones(vertices),
     piel: { vertice, uv, indices },
   };
 }
 
-/** Carga el cuerpo base en el navegador. */
+function alturaDe(v: Float64Array): number {
+  let min = Infinity, max = -Infinity;
+  for (let i = 1; i < v.length; i += 3) {
+    if (v[i] < min) min = v[i];
+    if (v[i] > max) max = v[i];
+  }
+  return max - min;
+}
+
+/** Carga el cuerpo base en el navegador (el de maniquí si está, ver fuente.ts). */
 export async function cargarCuerpo(): Promise<Cuerpo> {
-  const url = (await import("./cuerpo-base.bin?url")).default;
-  return leerCuerpo(await (await fetch(url)).arrayBuffer());
+  return leerCuerpo(await bytesDelCuerpo("cuerpo-base", () => import("./cuerpo-base.bin?url")));
 }
 
 /** Eje del brazo: hombro → codo → muñeca. */
