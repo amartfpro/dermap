@@ -87,6 +87,8 @@ const ICONOS = {
   renombrar: "Pencil",
   aviso: "TriangleAlert",
   tutorial: "Compass",
+  calendario: "CalendarDays",
+  reloj: "Clock",
   corazon: "Heart",
   mensaje: "MessageCircle",
   desagrupar: "FolderOutput",

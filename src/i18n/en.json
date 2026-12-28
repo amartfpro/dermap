@@ -749,5 +749,13 @@
   "En {n} días": "In {n} days",
   "{n} cita": "{n} appointment",
   "{n} citas": "{n} appointments",
-  "Inicio, mostrar u ocultar las ideas, ficha del cliente (contacto, notas y citas con fotos), exportar el proyecto a .dermap, idioma, ayuda con los atajos y restablecer la distribución de las columnas.": "Home, show or hide the ideas, client record (contact, notes and appointments with photos), export the project to .dermap, language, help with shortcuts and reset the column layout."
+  "Inicio, mostrar u ocultar las ideas, ficha del cliente (contacto, notas y citas con fotos), exportar el proyecto a .dermap, idioma, ayuda con los atajos y restablecer la distribución de las columnas.": "Home, show or hide the ideas, client record (contact, notes and appointments with photos), export the project to .dermap, language, help with shortcuts and reset the column layout.",
+  "Sin fecha": "No date",
+  "Elegir fecha": "Pick a date",
+  "Mes anterior (Re Pág)": "Previous month (Page Up)",
+  "Mes siguiente (Av Pág)": "Next month (Page Down)",
+  "Sin hora": "No time",
+  "Minutos": "Minutes",
+  "Listo": "Done",
+  "En «Datos», el contacto, las notas y el tamaño de cada diseño. En «Citas», cada sesión: fecha y hora, qué se planeó, qué se hizo y fotos del resultado.": "In “Details”, contact info, notes and the size of each design. In “Appointments”, every session: date and time, what was planned, what was done and photos of the result."
 }

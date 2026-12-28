@@ -58,6 +58,11 @@ const PASOS_TRABAJO: Paso[] = [
     texto: traducible("Inicio, mostrar u ocultar las ideas, ficha del cliente (contacto, notas y citas con fotos), exportar el proyecto a .dermap, idioma, ayuda con los atajos y restablecer la distribución de las columnas."),
   },
   {
+    objetivo: uno("#ficha"),
+    titulo: traducible("Ficha del cliente"),
+    texto: traducible("En «Datos», el contacto, las notas y el tamaño de cada diseño. En «Citas», cada sesión: fecha y hora, qué se planeó, qué se hizo y fotos del resultado."),
+  },
+  {
     objetivo: columna(".panel-ideas"),
     titulo: traducible("1 · Ideas"),
     texto: traducible("Lo que quiere el cliente. Cada idea tiene un título, imágenes de referencia y textos. Las imágenes se pegan con Ctrl+V o se sueltan, y se pueden llevar al lienzo como capa para calcar encima."),

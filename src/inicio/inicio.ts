@@ -1,3 +1,4 @@
+import { selectorFecha } from "../ui/fecha";
 import { nuevoId } from "../lienzo/capa";
 import { abrirTutorial } from "../ui/tutorial";
 import { cambiarIdioma, IDIOMAS, idiomaActual, plural, t } from "../i18n";
@@ -269,7 +270,9 @@ function pintarNuevo(): void {
   const cliente = campoTexto(t("Cliente"), "text", "");
   const telefono = campoTexto(t("Teléfono"), "tel", "");
   const correo = campoTexto(t("Correo"), "email", "");
-  const cita = campoTexto(t("Primera cita"), "date", "");
+  const cita = { input: selectorFecha("", { vacio: t("Sin fecha"), permitirVacio: true }), el: document.createElement("label") };
+  cita.el.className = "campo-ficha";
+  cita.el.append(Object.assign(document.createElement("span"), { textContent: t("Primera cita") }), cita.input);
   const tarjetaCliente = bloque(t("Proyecto"), rejilla(nombre.el, cliente.el, telefono.el, correo.el, cita.el));
 
   // Cuerpo

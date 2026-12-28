@@ -4196,13 +4196,10 @@ body.arrastrando-fila * {
 
 /* ── Ficha del cliente: pestañas y citas ─────────────────────────────────── */
 
+/* Ancho fijo: al cambiar de pestaña no se mueve. */
 .modal-ficha {
-  max-height: calc(100vh - 48px);
-  transition: width 0.18s ease;
-}
-
-.modal-ficha.con-citas {
   width: min(760px, calc(100vw - 32px));
+  max-height: calc(100vh - 48px);
 }
 
 .modal-ficha h2 {
@@ -4345,12 +4342,12 @@ body.arrastrando-fila * {
   min-width: 0;
 }
 
-.cuando-cita input[type="date"] {
-  width: 150px;
+.cuando-cita .selector-fecha.fecha {
+  width: 148px;
 }
 
-.cuando-cita input[type="time"] {
-  width: 116px;
+.cuando-cita .selector-fecha.hora {
+  width: 104px;
 }
 
 .estado-cita {
@@ -4407,4 +4404,213 @@ body.arrastrando-fila * {
 .fotos-cita .zona-cita:first-child {
   grid-column: 1 / -1;
   min-height: 0;
+}
+
+/* ── Selectores de fecha y hora propios ──────────────────────────────────── */
+
+.selector-fecha {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: var(--alto-control);
+  padding: 0 10px 0 9px;
+  border: 1px solid var(--borde);
+  border-radius: var(--radio);
+  background: var(--superficie-2);
+  color: var(--texto);
+  font: inherit;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    background var(--transicion),
+    border-color var(--transicion);
+}
+
+.selector-fecha svg {
+  flex: none;
+  color: var(--texto-suave);
+}
+
+.selector-fecha:hover {
+  border-color: var(--borde-fuerte);
+}
+
+.selector-fecha:focus-visible,
+.selector-fecha.abierto {
+  outline: none;
+  border-color: var(--primario);
+}
+
+.selector-fecha.abierto svg {
+  color: var(--primario);
+}
+
+.selector-fecha.vacio .texto-selector {
+  color: var(--texto-tenue);
+}
+
+.texto-selector {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.emergente-fecha {
+  position: fixed;
+  z-index: 1300;
+  padding: 10px;
+  border: 1px solid var(--borde);
+  border-radius: var(--radio-panel);
+  background: var(--superficie);
+  box-shadow: var(--sombra);
+}
+
+.calendario {
+  width: 252px;
+  outline: none;
+}
+
+.cabecera-calendario {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 6px;
+}
+
+.mes-calendario {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.cabecera-calendario .boton-texto.solo-icono {
+  width: 28px;
+  height: 28px;
+  background: transparent;
+  border-color: transparent;
+  color: var(--texto-suave);
+}
+
+.cabecera-calendario .boton-texto.solo-icono:hover {
+  background: var(--superficie-3);
+  color: var(--texto);
+}
+
+.semana-calendario,
+.dias-calendario {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 2px;
+}
+
+.semana-calendario span {
+  padding: 4px 0;
+  text-align: center;
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  color: var(--texto-tenue);
+}
+
+.dias-calendario button {
+  height: 32px;
+  border: 1px solid transparent;
+  border-radius: var(--radio-pequeno);
+  background: none;
+  color: var(--texto);
+  font: inherit;
+  font-size: 12.5px;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+
+.dias-calendario button:hover {
+  background: var(--superficie-3);
+}
+
+.dias-calendario button.hoy {
+  color: var(--primario);
+  font-weight: 700;
+}
+
+.dias-calendario button.foco {
+  border-color: var(--borde-fuerte);
+}
+
+.dias-calendario button.elegido {
+  background: color-mix(in srgb, var(--primario) 22%, var(--superficie));
+  border-color: var(--primario);
+  color: var(--texto);
+  font-weight: 650;
+}
+
+.pie-calendario {
+  display: flex;
+  justify-content: space-between;
+  gap: 6px;
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--borde-suave);
+}
+
+.pie-calendario .boton-texto {
+  height: 28px;
+  font-size: 12px;
+}
+
+.reloj {
+  width: 168px;
+}
+
+.columnas-reloj {
+  display: flex;
+  align-items: stretch;
+  gap: 4px;
+  height: 196px;
+}
+
+.columna-reloj {
+  flex: 1;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding-right: 2px;
+  scrollbar-width: thin;
+}
+
+.columna-reloj button {
+  flex: none;
+  height: 30px;
+  border: 1px solid transparent;
+  border-radius: var(--radio-pequeno);
+  background: none;
+  color: var(--texto);
+  font: inherit;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+
+.columna-reloj button:hover {
+  background: var(--superficie-3);
+}
+
+.columna-reloj button.elegido {
+  background: color-mix(in srgb, var(--primario) 22%, var(--superficie));
+  border-color: var(--primario);
+  font-weight: 650;
+}
+
+.dos-puntos {
+  align-self: center;
+  font-weight: 700;
+  color: var(--texto-tenue);
+}
+
+.inicio-nuevo .selector-fecha {
+  width: 100%;
 }

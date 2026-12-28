@@ -7,6 +7,7 @@ import { asegurarProyecto } from "../proyectos/gestor";
 import type { Cita } from "../proyectos/modelo";
 import type { ProyectoAbierto } from "../proyectos/proyecto";
 import { botonIcono } from "../ui/iconos";
+import { hayEmergenteAbierto, selectorFecha, selectorHora } from "../ui/fecha";
 import { abrirVisor, CacheImagenes } from "../ui/visor";
 import { soloImagenes, zonaSoltar } from "../ui/zona-soltar";
 
@@ -146,16 +147,13 @@ export async function abrirFicha(pestanaInicial: "datos" | "citas" = "datos"): P
     tarjeta.dataset.cita = cita.id;
     tarjeta.addEventListener("focusin", () => (citaActiva = cita.id));
 
-    const fecha = entrada("date", cita.fecha);
-    fecha.required = true;
-    fecha.setAttribute("aria-label", t("Fecha"));
+    const fecha = selectorFecha(cita.fecha);
     fecha.addEventListener("change", () => {
       if (!fecha.value) return;
       cita.fecha = fecha.value;
       pintarCitas();
     });
-    const hora = entrada("time", cita.hora ?? "");
-    hora.setAttribute("aria-label", t("Hora"));
+    const hora = selectorHora(cita.hora ?? "");
     hora.addEventListener("change", () => {
       cita.hora = hora.value || undefined;
       pintarCitas();
@@ -271,7 +269,6 @@ export async function abrirFicha(pestanaInicial: "datos" | "citas" = "datos"): P
     pestanaCitas.classList.toggle("activa", cual === "citas");
     pestanaDatos.setAttribute("aria-selected", String(cual === "datos"));
     pestanaCitas.setAttribute("aria-selected", String(cual === "citas"));
-    caja.classList.toggle("con-citas", cual === "citas");
   };
   pestanaDatos.addEventListener("click", () => mostrarPestana("datos"));
   pestanaCitas.addEventListener("click", () => mostrarPestana("citas"));
@@ -289,7 +286,7 @@ export async function abrirFicha(pestanaInicial: "datos" | "citas" = "datos"): P
   const encima = () => [...document.querySelectorAll(".fondo-modal")].pop() === fondo;
   const alTecla = (e: KeyboardEvent) => {
     // Un diálogo o el visor abiertos encima atienden sus propias teclas.
-    if (!encima()) return;
+    if (!encima() || hayEmergenteAbierto()) return;
     if (e.key === "Escape") cerrar();
     // Que los atajos de los paneles (B, E, [ ]…) no actúen mientras se escribe.
     e.stopPropagation();
