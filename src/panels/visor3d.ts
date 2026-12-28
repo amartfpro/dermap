@@ -1294,7 +1294,8 @@ export class Visor3D implements IContentRenderer {
     const antiguos = new Set(app.proyecto?.datos.modelo.lienzosAntiguos ?? []);
     if (antiguos.size && app.lienzos.some((l) => antiguos.has(l.id)) && this.avisoAntiguos !== app.proyecto) {
       this.avisoAntiguos = app.proyecto;
-      this.aviso(t("Algunos lienzos se mapearon con el cuerpo anterior y no se pueden colocar en el nuevo: sus dibujos siguen en Capas."));
+      // Después de que termine la carga (que limpia los mensajes).
+      setTimeout(() => this.aviso(t("Algunos lienzos se mapearon con el cuerpo anterior y no se pueden colocar en el nuevo: sus dibujos siguen en Capas.")), 0);
     }
     app.lienzos.forEach((lienzo, orden) => {
       if (!lienzo.visible || antiguos.has(lienzo.id)) return;
