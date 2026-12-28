@@ -154,3 +154,21 @@ describe("postura guardada", () => {
     expect(p.hombroL).toBe(0);
   });
 });
+
+describe("brazos sin atravesar el cuerpo", () => {
+  it("en un cuerpo robusto, la postura natural abre los hombros lo justo para que la mano no entre en el muslo", async () => {
+    const { aplicarComplexion } = await import("../src/modelos/formas");
+    const { POSE_NATURAL, sinChoques } = await import("../src/modelos/pose");
+    const f = await formasBase();
+    const delgado = aplicarComplexion(cuerpoBase(), f, { sexo: 1, peso: 0.4, musculatura: 0.4, altura: 175 });
+    const robusto = aplicarComplexion(cuerpoBase(), f, { sexo: 0, peso: 1, musculatura: 1, altura: 165 });
+    const a = sinChoques(delgado, POSE_NATURAL), b = sinChoques(robusto, POSE_NATURAL);
+    // Simétrico, nunca cierra más de lo pedido y el robusto necesita al menos lo mismo que el delgado.
+    expect(a.hombroL).toBe(a.hombroR);
+    expect(a.hombroL).toBeGreaterThanOrEqual(POSE_NATURAL.hombroL);
+    expect(b.hombroL).toBeGreaterThanOrEqual(a.hombroL);
+    // Lo ya separado no se toca: en T no hay nada que corregir.
+    const { POSE_EN_T } = await import("../src/modelos/pose");
+    expect(sinChoques(robusto, POSE_EN_T)).toEqual(POSE_EN_T);
+  }, 30000);
+});

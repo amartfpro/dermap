@@ -776,5 +776,14 @@
   "Doble clic: medida del cuerpo base": "Double-click: base body measurement",
   "Medidas": "Measurements",
   "Algunos lienzos se mapearon con el cuerpo anterior y no se pueden colocar en el nuevo: sus dibujos siguen en Capas.": "Some canvases were mapped on the previous body and can't be placed on the new one: their drawings are still in Layers.",
-  "Cuerpo: Reom (CharMorph), malla de ComplexAce, formas y texturas de Hope, licencia CC BY.": "Body: Reom (CharMorph), mesh by ComplexAce, shapes and textures by Hope, CC BY licence."
+  "Cuerpo: Reom (CharMorph), malla de ComplexAce, formas y texturas de Hope, licencia CC BY.": "Body: Reom (CharMorph), mesh by ComplexAce, shapes and textures by Hope, CC BY licence.",
+  "Delgado": "Slim",
+  "Medio": "Average",
+  "Atlético": "Athletic",
+  "Fuerte": "Strong",
+  "Robusto": "Heavy",
+  "Tipo de cuerpo": "Body type",
+  "Punto de partida: ajusta luego peso, musculatura y medidas": "Starting point: then adjust weight, muscle and measurements",
+  "Restablecer medidas": "Reset measurements",
+  "Cada medida tiene un tope que depende del sexo y de la complexión, para que el cuerpo siga siendo creíble.": "Each measurement has a limit that depends on sex and build, so the body stays believable."
 }

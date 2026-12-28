@@ -105,10 +105,8 @@ export function aplicarComplexion(base: Cuerpo, formas: Formas, c: Complexion): 
   };
   // El cuerpo base de Reom es un hombre delgado y atlético: el 0,4 de musculatura y peso es él
   // tal cual; por debajo se adelgaza (la forma en negativo) y por encima se gana volumen.
-  sumar("mujer", 1 - c.sexo);
-  sumar("musculo", tramo(c.musculatura, 0.4, 0.6, 1));
-  sumar("grasa", tramo(c.peso, 0.4, 0.45, 1));
-  for (const m of NOMBRES_MEDIDAS) sumar(m, Math.max(-1, Math.min(1, c.medidas?.[m] ?? 0)));
+  const pesos = pesosDeFormas(c);
+  for (const [nombre, peso] of Object.entries(pesos)) sumar(nombre, peso);
 
   // Altura: primero la forma de altura (cambia las proporciones, no solo el tamaño) y luego
   // un escalado uniforme hasta la altura exacta.
@@ -132,6 +130,93 @@ export function aplicarComplexion(base: Cuerpo, formas: Formas, c: Complexion): 
   }
   return { ...base, vertices: v, altura: c.altura, articulaciones: calcularArticulaciones(v), complexion: { ...c, medidas: { ...c.medidas } } };
 }
+
+/**
+ * Límites de cada medida, en peso de su forma de Reom: el deslizador va de −100 a 100 y se
+ * reparte entre `[min, max]`. Medidos a ojo con los extremos de cada forma: fuera de ellos
+ * la malla se pliega (cuello) o deja de parecer un cuerpo (pecho de hombre, muslos).
+ * `hombre` sustituye a los de mujer cuando el cuerpo es de hombre.
+ */
+export const LIMITES_MEDIDAS: Record<Medida, { mujer: [number, number]; hombre?: [number, number] }> = {
+  pecho: { mujer: [-0.8, 0.9], hombre: [-0.3, 0.35] },
+  hombros: { mujer: [-0.8, 0.8] },
+  espalda: { mujer: [-0.8, 0.8] },
+  trapecio: { mujer: [-0.8, 0.6], hombre: [-0.8, 0.9] },
+  costillas: { mujer: [-0.8, 0.8] },
+  cadera: { mujer: [-0.8, 0.9], hombre: [-0.8, 0.7] },
+  gluteos: { mujer: [-0.8, 0.85], hombre: [-0.8, 0.7] },
+  biceps: { mujer: [-0.8, 0.7], hombre: [-0.8, 0.9] },
+  triceps: { mujer: [-0.8, 0.7], hombre: [-0.8, 0.9] },
+  antebrazo: { mujer: [-0.8, 0.8] },
+  manos: { mujer: [-0.6, 0.6] },
+  muslos: { mujer: [-0.8, 0.7] },
+  cuadriceps: { mujer: [-0.8, 0.8] },
+  isquios: { mujer: [-0.8, 0.8] },
+  gemelos: { mujer: [-0.8, 0.8] },
+  pies: { mujer: [-0.6, 0.6] },
+  cuello: { mujer: [-0.3, 0.3] },
+  largoCuello: { mujer: [-0.5, 0.8] },
+};
+
+/**
+ * Musculatura y peso: el cuerpo base de Reom (0,4 en los dos deslizadores) ya es delgado y
+ * atlético, y por debajo de él se vuelve esquelético muy pronto, así que hacia abajo se deja
+ * poco recorrido. Hacia arriba la mujer gana menos músculo que el hombre.
+ */
+const MUSCULO = { cero: 0.4, abajo: 0.25, mujer: 0.7, hombre: 0.95 };
+const GRASA = { cero: 0.4, abajo: 0.2, arriba: 0.85 };
+/** Músculo y grasa a la vez se suman (y la piel se pliega): su suma no pasa de aquí. */
+const MAXIMO_VOLUMEN = 1.15;
+
+/**
+ * Peso de cada forma de Reom para una complexión, con todos los límites aplicados:
+ *  - cada medida dentro de su rango (que depende del sexo);
+ *  - músculo y grasa con poco recorrido por debajo del cuerpo base y un tope conjunto;
+ *  - las medidas que añaden volumen se moderan cuando el cuerpo ya es muy grande (si no,
+ *    unos bíceps al máximo sobre un culturista al máximo se salen de lo humano).
+ * Los deslizadores guardan siempre el valor relativo (−1 a 1, 0 a 1): los límites se aplican
+ * aquí, así que cambiar de sexo o de complexión nunca deja una combinación imposible.
+ */
+export function pesosDeFormas(c: Complexion): Record<string, number> {
+  const hombre = c.sexo >= 0.5;
+  const r: Record<string, number> = {};
+  r.mujer = 1 - c.sexo;
+  let musculo = tramo(c.musculatura, MUSCULO.cero, MUSCULO.abajo, hombre ? MUSCULO.hombre : MUSCULO.mujer);
+  let grasa = tramo(c.peso, GRASA.cero, GRASA.abajo, GRASA.arriba);
+  const volumen = Math.max(0, musculo) + Math.max(0, grasa);
+  if (volumen > MAXIMO_VOLUMEN) {
+    const k = MAXIMO_VOLUMEN / volumen;
+    if (musculo > 0) musculo *= k;
+    if (grasa > 0) grasa *= k;
+  }
+  // Delgadez: tampoco se suman sin tope (sin músculo y sin grasa no queda cuerpo).
+  const delgadez = Math.min(0, musculo) + Math.min(0, grasa);
+  if (delgadez < -0.35) {
+    const k = -0.35 / delgadez;
+    musculo = musculo < 0 ? musculo * k : musculo;
+    grasa = grasa < 0 ? grasa * k : grasa;
+  }
+  r.musculo = musculo;
+  r.grasa = grasa;
+  // Cuanto más volumen tiene ya el cuerpo, menos se puede añadir con las medidas.
+  const moderar = 1 - 0.35 * Math.min(1, Math.max(0, musculo) + Math.max(0, grasa));
+  for (const m of NOMBRES_MEDIDAS) {
+    const v = Math.max(-1, Math.min(1, Number(c.medidas?.[m]) || 0));
+    if (!v) continue;
+    const [min, max] = (hombre && LIMITES_MEDIDAS[m].hombre) || LIMITES_MEDIDAS[m].mujer;
+    r[m] = v < 0 ? -v * min : v * max * moderar;
+  }
+  return r;
+}
+
+/** Tipos de cuerpo de partida (valen para mujer y hombre): fijan peso y musculatura y quitan las medidas. */
+export const TIPOS_DE_CUERPO: { nombre: string; peso: number; musculatura: number }[] = [
+  { nombre: traducible("Delgado"), peso: 0.15, musculatura: 0.3 },
+  { nombre: traducible("Medio"), peso: 0.45, musculatura: 0.4 },
+  { nombre: traducible("Atlético"), peso: 0.35, musculatura: 0.7 },
+  { nombre: traducible("Fuerte"), peso: 0.6, musculatura: 0.85 },
+  { nombre: traducible("Robusto"), peso: 0.8, musculatura: 0.35 },
+];
 
 /** De un deslizador 0–1 al peso de una forma: `cero` es el cuerpo base; abajo llega a −`abajo`, arriba a `arriba`. */
 function tramo(x: number, cero: number, abajo: number, arriba: number): number {

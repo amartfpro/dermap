@@ -2,7 +2,7 @@ import { t } from "../i18n";
 import { botonIcono } from "../ui/iconos";
 import { botonColorLibre } from "../ui/selector-color";
 import { app } from "../estado";
-import { ALTURA_MAXIMA, ALTURA_MINIMA, COMPLEXION_INICIAL, MEDIDAS, type Medida } from "../modelos/formas";
+import { ALTURA_MAXIMA, ALTURA_MINIMA, COMPLEXION_INICIAL, MEDIDAS, TIPOS_DE_CUERPO, type Medida } from "../modelos/formas";
 import { asegurarProyecto } from "../proyectos/gestor";
 import type { ModeloCuerpo } from "../proyectos/modelo";
 import { LIMITES_POSE, mismaPose, POSE_EN_T, POSE_NATURAL, POSE_RECTA, poseDe, type Pose } from "../modelos/pose";
@@ -224,6 +224,19 @@ export class PanelCuerpo {
       fila(t("Cabeza"), "cabeza", "cabeza", t("giro a la derecha"), t("giro a la izquierda")),
     );
 
+    // Tipos de cuerpo: un punto de partida con peso y musculatura que ya se ven bien juntos.
+    const tipos = document.createElement("div");
+    tipos.className = "tipos-cuerpo";
+    for (const tipo of TIPOS_DE_CUERPO) {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "boton-texto";
+      b.textContent = t(tipo.nombre);
+      b.title = t("Punto de partida: ajusta luego peso, musculatura y medidas");
+      b.addEventListener("click", () => this.cambiar({ complexion: tipo.peso, musculatura: tipo.musculatura, medidas: {} }));
+      tipos.append(b);
+    }
+
     // Medidas del cliente: por zonas, plegadas. 0 = la del cuerpo base; doble clic la devuelve a 0.
     const medidas = document.createElement("div");
     medidas.className = "medidas-cuerpo";
@@ -249,6 +262,15 @@ export class PanelCuerpo {
       }
       medidas.append(bloque);
     }
+    const restablecer = document.createElement("button");
+    restablecer.type = "button";
+    restablecer.className = "boton-texto restablecer-medidas";
+    restablecer.textContent = t("Restablecer medidas");
+    restablecer.addEventListener("click", () => this.cambiar({ medidas: {} }));
+    const notaMedidas = document.createElement("p");
+    notaMedidas.className = "nota";
+    notaMedidas.textContent = t("Cada medida tiene un tope que depende del sexo y de la complexión, para que el cuerpo siga siendo creíble.");
+    medidas.append(restablecer, notaMedidas);
 
     // Cabecera fija; los ajustes, debajo, con su propio scroll.
     const contenido = document.createElement("div");
@@ -256,6 +278,7 @@ export class PanelCuerpo {
     contenido.append(
       campo(t("Altura"), alturaFila),
       campo(t("Sexo"), this.sexo),
+      campo(t("Tipo de cuerpo"), tipos, "div"),
       campo(t("Complexión"), extremos(t("Delgada"), this.peso, t("Robusta"))),
       campo(t("Musculatura"), extremos(t("Poca"), this.musculatura, t("Mucha"))),
       campo(t("Medidas"), medidas, "div"),
@@ -346,7 +369,7 @@ export class PanelCuerpo {
       const proyecto = app.proyecto ?? (await asegurarProyecto());
       proyecto.cambiarModelo(cambios);
       // Tras elegir un tono, los controles deben reflejar los valores nuevos.
-      if (cambios.tonoPiel || Object.keys(cambios).length > 1) this.sincronizar();
+      if (cambios.tonoPiel || Object.keys(cambios).length > 1 || (cambios.medidas && !Object.keys(cambios.medidas).length)) this.sincronizar();
     })();
   }
 }

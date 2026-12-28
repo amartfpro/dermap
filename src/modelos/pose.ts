@@ -4,8 +4,10 @@ import {
   hueso,
   HUESO_DE_ARTICULACION,
   huesosAfectados,
+  HUESOS,
   mascaraArticulaciones,
   moverConHueso,
+  pesoEnHuesos,
   posar,
   posicionesHuesos,
   type GiroHueso,
@@ -85,7 +87,11 @@ export const POSE_EN_T: Pose = { ...POSE_RECTA, hombroL: 55, hombroR: 55 };
 
 export const mismaPose = (a: Pose, b: Pose) => (Object.keys(POSE_RECTA) as (keyof Pose)[]).every((k) => a[k] === b[k]);
 
-/** Límites de cada articulación (grados). */
+/**
+ * Límites de cada articulación (grados). Más allá, el skinning ya no da un cuerpo creíble: por
+ * encima de 90° la ingle y el glúteo se aplastan, la rodilla por encima de 125° mete la pantorrilla
+ * en el muslo de un cuerpo robusto y la cadera por encima de 30° es un espagat forzado.
+ */
 export const LIMITES_POSE: Record<keyof Pose, [number, number]> = {
   hombroL: [-45, 60],
   hombroR: [-45, 60],
@@ -97,12 +103,12 @@ export const LIMITES_POSE: Record<keyof Pose, [number, number]> = {
   munecaR: [-60, 60],
   dedosL: [-10, 20],
   dedosR: [-10, 20],
-  caderaL: [-10, 45],
-  caderaR: [-10, 45],
-  piernaL: [-30, 110],
-  piernaR: [-30, 110],
-  rodillaL: [0, 145],
-  rodillaR: [0, 145],
+  caderaL: [-10, 30],
+  caderaR: [-10, 30],
+  piernaL: [-30, 90],
+  piernaR: [-30, 90],
+  rodillaL: [0, 125],
+  rodillaR: [0, 125],
   cabeza: [-70, 70],
 };
 
@@ -200,8 +206,9 @@ export function girosDePose(cuerpo: Cuerpo, pose: Pose): GiroHueso[] {
   return giros;
 }
 
-export function aplicarPose(cuerpo: Cuerpo, pose: Pose): Cuerpo {
-  if (esRecta(pose)) return cuerpo;
+export function aplicarPose(cuerpo: Cuerpo, pedida: Pose): Cuerpo {
+  if (esRecta(pedida)) return cuerpo;
+  const pose = sinChoques(cuerpo, pedida);
   const giros = girosDePose(cuerpo, pose);
   const r = posar(cuerpo, giros);
   // Delta Mush en las zonas de articulación (hombros, axilas, caderas, codos…).
@@ -213,6 +220,120 @@ export function aplicarPose(cuerpo: Cuerpo, pose: Pose): Cuerpo {
     articulaciones[nombre] = b === undefined ? pos : moverConHueso(r, b, pos);
   }
   return { ...cuerpo, vertices: r.vertices, articulaciones };
+}
+
+// ── Brazos que no atraviesan el cuerpo ────────────────────────────────────────────
+
+/** Huesos del antebrazo y la mano de un lado (los que pueden chocar con cadera y muslos). */
+const ANTEBRAZO_Y_MANO = (s: string) => HUESOS.map((h) => h.n).filter((n) => n.endsWith(s) && /^(lowerarm|wrist|metacarpal|finger)/.test(n));
+const BRAZO_ENTERO = (s: string) => HUESOS.map((h) => h.n).filter((n) => n.endsWith(s) && /^(shoulder|upperarm|lowerarm|wrist|metacarpal|finger)/.test(n));
+let pesosBrazos: { mano: Float32Array; brazo: Float32Array }[] | undefined;
+
+/** Separación mínima entre la mano o el antebrazo y el resto del cuerpo (cm). */
+const HOLGURA = 0.6;
+
+/**
+ * La postura pedida, con los hombros algo más abiertos si hace falta para que el antebrazo y la
+ * mano no se metan en la cadera o los muslos. Pasa con los cuerpos anchos (mucha grasa o mucho
+ * músculo, caderas de mujer) y los brazos bajados: el ángulo que vale para un cuerpo delgado
+ * mete la mano en el muslo de uno robusto. Solo se abre lo justo, de grado en grado.
+ */
+export function sinChoques(cuerpo: Cuerpo, pose: Pose): Pose {
+  const giros = girosDePose(cuerpo, pose);
+  if (!giros.length) return pose;
+  const r = posar(cuerpo, giros);
+  const v = r.vertices;
+  const nv = v.length / 3;
+  pesosBrazos ??= [".L", ".R"].map((s) => ({ mano: pesoEnHuesos(ANTEBRAZO_Y_MANO(s)), brazo: pesoEnHuesos(BRAZO_ENTERO(s)) }));
+  const [izq, der] = pesosBrazos;
+  // Resto del cuerpo (sin ningún brazo), con sus normales, en una rejilla de celdas de 3 cm.
+  const normales = normalesDeVertices(v, cuerpo.caras);
+  const celda = 3;
+  const rejilla = new Map<string, number[]>();
+  const clave = (x: number, y: number, z: number) => `${Math.floor(x / celda)},${Math.floor(y / celda)},${Math.floor(z / celda)}`;
+  for (let i = 0; i < nv; i++) {
+    if (izq.brazo[i] > 0.05 || der.brazo[i] > 0.05) continue;
+    const k = clave(v[3 * i], v[3 * i + 1], v[3 * i + 2]);
+    const l = rejilla.get(k);
+    if (l) l.push(i);
+    else rejilla.set(k, [i]);
+  }
+  // ¿Cuántos puntos de la mano y el antebrazo quedan dentro (o casi) del cuerpo?
+  const choques = (puntos: Float64Array): number => {
+    let n = 0;
+    for (let a = 0; a < puntos.length; a += 3) {
+      const x = puntos[a], y = puntos[a + 1], z = puntos[a + 2];
+      const cx = Math.floor(x / celda), cy = Math.floor(y / celda), cz = Math.floor(z / celda);
+      let mejor = Infinity, j = -1;
+      for (let dx = -1; dx <= 1; dx++)
+        for (let dy = -1; dy <= 1; dy++)
+          for (let dz = -1; dz <= 1; dz++) {
+            const l = rejilla.get(`${cx + dx},${cy + dy},${cz + dz}`);
+            if (!l) continue;
+            for (const b of l) {
+              const d = (v[3 * b] - x) ** 2 + (v[3 * b + 1] - y) ** 2 + (v[3 * b + 2] - z) ** 2;
+              if (d < mejor) (mejor = d), (j = b);
+            }
+          }
+      if (j < 0) continue;
+      const lado = (x - v[3 * j]) * normales[3 * j] + (y - v[3 * j + 1]) * normales[3 * j + 1] + (z - v[3 * j + 2]) * normales[3 * j + 2];
+      if (lado < HOLGURA) n++;
+    }
+    return n;
+  };
+  const resultado = { ...pose };
+  for (const [lado, pesos] of [["L", izq], ["R", der]] as const) {
+    const indices: number[] = [];
+    for (let i = 0; i < nv; i++) if (pesos.mano[i] >= 0.5) indices.push(i);
+    const puntos = new Float64Array(indices.length * 3);
+    indices.forEach((i, k) => puntos.set([v[3 * i], v[3 * i + 1], v[3 * i + 2]], 3 * k));
+    // Unos pocos puntos rozando (la punta de un dedo) no cuentan.
+    const tolerancia = Math.max(3, indices.length * 0.002);
+    if (choques(puntos) <= tolerancia) continue;
+    // Giro alrededor de la cabeza del brazo (ya posada), en el plano frontal, hacia fuera.
+    const b = hueso(`upperarm01.${lado}`);
+    const centro = moverConHueso(r, b, posicionesHuesos(cuerpo).cabezas[b]);
+    const signo = lado === "L" ? 1 : -1;
+    const clave = `hombro${lado}` as keyof Pose;
+    const tope = LIMITES_POSE[clave][1] - pose[clave];
+    const girados = new Float64Array(puntos.length);
+    let extra = 0;
+    for (let grados = 1; grados <= Math.min(40, tope); grados++) {
+      const a = rad(grados) * signo, c = Math.cos(a), sn = Math.sin(a);
+      for (let k = 0; k < puntos.length; k += 3) {
+        const x = puntos[k] - centro[0], y = puntos[k + 1] - centro[1];
+        girados[k] = centro[0] + c * x - sn * y;
+        girados[k + 1] = centro[1] + sn * x + c * y;
+        girados[k + 2] = puntos[k + 2];
+      }
+      extra = grados;
+      if (choques(girados) <= tolerancia) break;
+    }
+    resultado[clave] = pose[clave] + extra;
+  }
+  return resultado;
+}
+
+function normalesDeVertices(v: Float64Array, caras: ArrayLike<number>): Float32Array {
+  const n = new Float32Array(v.length);
+  for (let t = 0; t < caras.length; t += 3) {
+    const a = 3 * caras[t], b = 3 * caras[t + 1], c = 3 * caras[t + 2];
+    const ux = v[b] - v[a], uy = v[b + 1] - v[a + 1], uz = v[b + 2] - v[a + 2];
+    const wx = v[c] - v[a], wy = v[c + 1] - v[a + 1], wz = v[c + 2] - v[a + 2];
+    const nx = uy * wz - uz * wy, ny = uz * wx - ux * wz, nz = ux * wy - uy * wx;
+    for (const i of [a, b, c]) {
+      n[i] += nx;
+      n[i + 1] += ny;
+      n[i + 2] += nz;
+    }
+  }
+  for (let i = 0; i < n.length; i += 3) {
+    const l = Math.hypot(n[i], n[i + 1], n[i + 2]) || 1;
+    n[i] /= l;
+    n[i + 1] /= l;
+    n[i + 2] /= l;
+  }
+  return n;
 }
 
 const restar = (a: P3, b: P3): P3 => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];

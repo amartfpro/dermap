@@ -4693,3 +4693,20 @@ body.arrastrando-fila * {
 .fila-medida .deslizador {
   width: 100%;
 }
+
+/* Tipos de cuerpo: botones de partida en el panel Modelo. */
+.tipos-cuerpo {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 4px;
+}
+.tipos-cuerpo .boton-texto {
+  justify-content: center;
+  padding: 4px 2px;
+  font-size: 11.5px;
+  min-width: 0;
+}
+.restablecer-medidas {
+  align-self: flex-start;
+  margin-top: 6px;
+}

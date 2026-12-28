@@ -56,3 +56,25 @@ describe("complexión del cuerpo (RF-12)", () => {
     expect(grosor(1)).toBeGreaterThan(grosor(0) * 1.1);
   });
 });
+
+describe("límites de la personalización", () => {
+  it("cada medida queda dentro de su tope, que depende del sexo", async () => {
+    const { pesosDeFormas, LIMITES_MEDIDAS } = await import("../src/modelos/formas");
+    const base = { sexo: 1, peso: 0.4, musculatura: 0.4, altura: 175 };
+    expect(pesosDeFormas({ ...base, medidas: { pecho: 1 } }).pecho).toBeCloseTo(LIMITES_MEDIDAS.pecho.hombre![1]);
+    expect(pesosDeFormas({ ...base, sexo: 0, medidas: { pecho: 1 } }).pecho).toBeCloseTo(LIMITES_MEDIDAS.pecho.mujer[1]);
+    expect(pesosDeFormas({ ...base, medidas: { cuello: -5 } }).cuello).toBeCloseTo(LIMITES_MEDIDAS.cuello.mujer[0]);
+  });
+
+  it("músculo y grasa al máximo no se suman sin tope, ni al mínimo dejan un esqueleto", async () => {
+    const { pesosDeFormas } = await import("../src/modelos/formas");
+    const grande = pesosDeFormas({ sexo: 1, peso: 1, musculatura: 1, altura: 175 });
+    expect(grande.musculo + grande.grasa).toBeLessThanOrEqual(1.15 + 1e-9);
+    const flaco = pesosDeFormas({ sexo: 1, peso: 0, musculatura: 0, altura: 175 });
+    expect(flaco.musculo + flaco.grasa).toBeGreaterThanOrEqual(-0.35 - 1e-9);
+    // Sobre un cuerpo ya grande, las medidas que añaden volumen se moderan.
+    const b = pesosDeFormas({ sexo: 1, peso: 1, musculatura: 1, altura: 175, medidas: { biceps: 1 } }).biceps;
+    const b0 = pesosDeFormas({ sexo: 1, peso: 0.4, musculatura: 0.4, altura: 175, medidas: { biceps: 1 } }).biceps;
+    expect(b).toBeLessThan(b0);
+  });
+});
